@@ -1,0 +1,15 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+  language:
+    strict-casts: true
+
+linter:
+  rules:
+    - always_use_package_imports
+    - unawaited_futures
+    - prefer_final_locals

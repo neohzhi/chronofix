@@ -1,0 +1,23 @@
+name: Release APK
+
+on:
+  push:
+    branches: [main]
+    paths: [pubspec.yaml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  release:
+    uses: neohzhi/flutter-ci-templates/.github/workflows/reusable-android-apk.yml@main
+    with:
+      app-name: chronofix
+      overwrite-existing: ${{ github.event_name == 'workflow_dispatch' }}
+    secrets:
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
