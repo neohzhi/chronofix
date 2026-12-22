@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:chronofix/core/text/plural.dart';
+import 'package:chronofix/features/media/application/media_queue_controller.dart';
 import 'package:chronofix/core/theme/app_tokens.dart';
 import 'package:chronofix/core/platform/ensure_storage_access.dart';
 import 'package:chronofix/core/widgets/confirm_dialog.dart';
@@ -22,7 +24,11 @@ class HistoryScreen extends ConsumerWidget {
     final confirmed = await showConfirmDialog(
       context,
       title: 'Undo this change?',
-      message: '${session.fileCount} file(s) get their old dates back.',
+      message: [
+        'Old dates return for ${fileCount(session.fileCount)}.',
+        if (ref.read(mediaQueueProvider).hasUnsavedEdits)
+          'Unsaved date changes will be discarded.',
+      ].join(' '),
       confirmLabel: 'Undo',
     );
     if (!confirmed || !context.mounted) return;
@@ -34,7 +40,8 @@ class HistoryScreen extends ConsumerWidget {
       if (result == null || !context.mounted) return;
       showMessage(
         context,
-        'Restored ${result.updated} file(s), ${result.failed} failed.',
+        '${result.cancelled ? 'Cancelled. ' : ''}'
+        'Restored ${fileCount(result.updated)}, ${result.failed} failed.',
       );
     } catch (e) {
       if (context.mounted) showMessage(context, 'Restore failed: $e');
@@ -87,8 +94,8 @@ class HistoryScreen extends ConsumerWidget {
                     return Card(
                       child: ListTile(
                         title: Text(
-                          '${session.fileCount} file(s) · '
-                          '${FixStrategy.labelFor(session.operationType)}',
+                          '${FixStrategy.labelFor(session.operationType)}, '
+                          '${fileCount(session.fileCount)}',
                         ),
                         subtitle: Text(
                           shortDateTime.format(session.operationDate),

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:chronofix/core/job/job_controller.dart';
 import 'package:chronofix/app/shell_tab.dart';
 import 'package:chronofix/app/widgets/job_overlay.dart';
 import 'package:chronofix/features/activity/presentation/activity_log_view.dart';
@@ -32,7 +33,9 @@ class AppShell extends ConsumerWidget {
     return PopScope(
       canPop: tab == ShellTab.home,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) ref.read(shellTabProvider.notifier).open(ShellTab.home);
+        // A running job blocks Back; do not switch tabs behind its overlay.
+        if (didPop || ref.read(jobProvider) != null) return;
+        ref.read(shellTabProvider.notifier).open(ShellTab.home);
       },
       child: JobOverlay(
         child: Scaffold(

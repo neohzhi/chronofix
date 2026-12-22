@@ -38,7 +38,7 @@ class _AddPatternDialogState extends ConsumerState<AddPatternDialog> {
     final label = _label.text.trim();
     final pattern = FilenamePattern(
       id: 'custom_${DateTime.now().millisecondsSinceEpoch}',
-      label: label.isEmpty ? 'Custom Pattern' : label,
+      label: label.isEmpty ? 'Custom rule' : label,
       regexSource: source,
       example: example,
       isCustom: true,
@@ -65,7 +65,7 @@ class _AddPatternDialogState extends ConsumerState<AddPatternDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Add Custom Regex Pattern'),
+      title: const Text('Add regex rule'),
       scrollable: true,
       content: Column(
         mainAxisSize: MainAxisSize.min,

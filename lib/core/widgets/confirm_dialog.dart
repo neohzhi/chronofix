@@ -31,3 +31,16 @@ void showMessage(BuildContext context, String message) {
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(message)));
 }
+
+/// Confirms a reversible removal and offers to take it back.
+void showUndo(BuildContext context, String message, VoidCallback onUndo) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(message),
+        showCloseIcon: true,
+        action: SnackBarAction(label: 'Undo', onPressed: onUndo),
+      ),
+    );
+}

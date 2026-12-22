@@ -32,6 +32,12 @@ class MediaQueue {
   final String? root;
   final String? error;
 
+  /// Hand-set dates that reading the folder again would lose.
+  bool get hasUnsavedEdits => items.any(
+    (i) =>
+        i.isManualEdit && (i.selected || i.status != ItemStatus.alreadyMatched),
+  );
+
   int get selectedCount => items.where((i) => i.selected).length;
   int countOf(ItemStatus status) =>
       items.where((i) => i.status == status).length;
@@ -107,7 +113,14 @@ class MediaQueueController extends Notifier<MediaQueue> {
         cancelToken: token,
         onProgress: onProgress,
       );
-      state = MediaQueue(items: items, strategy: strategy, root: root);
+      state = MediaQueue(
+        items: items,
+        strategy: strategy,
+        root: root,
+        error: token.isCancelled
+            ? 'Stopped early: read ${items.length} of ${paths.length} files.'
+            : null,
+      );
       _log.write(
         LogLevel.info,
         'Read ${items.length} file(s): ${strategy.label}.',

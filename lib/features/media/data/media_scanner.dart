@@ -64,10 +64,9 @@ class MediaScanner {
     final results = <String>[];
     final pending = <Directory>[Directory(root)];
     while (pending.isNotEmpty && cancelToken?.isCancelled != true) {
+      final folder = pending.removeLast();
       try {
-        await for (final entity in pending.removeLast().list(
-          followLinks: false,
-        )) {
+        await for (final entity in folder.list(followLinks: false)) {
           if (entity is Directory) {
             pending.add(entity);
           } else if (entity is File &&
@@ -77,7 +76,8 @@ class MediaScanner {
           }
         }
       } on FileSystemException {
-        continue;
+        // An unreadable root is a failure, not an empty folder.
+        if (folder.path == root) rethrow;
       }
     }
     return results..sort();

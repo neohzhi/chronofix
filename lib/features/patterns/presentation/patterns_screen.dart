@@ -40,7 +40,7 @@ class _PatternsScreenState extends ConsumerState<PatternsScreen> {
   Future<void> _delete(FilenamePattern pattern) async {
     final confirmed = await showConfirmDialog(
       context,
-      title: 'Delete Pattern?',
+      title: 'Delete rule?',
       message: '"${pattern.label}" will be removed.',
       confirmLabel: 'Delete',
     );
@@ -85,7 +85,7 @@ class _PatternsScreenState extends ConsumerState<PatternsScreen> {
               alignment: Alignment.centerLeft,
               child: StatusBadge(
                 label: match == null
-                    ? 'No enabled pattern matched'
+                    ? 'No enabled rule matches'
                     : '${DateFormat('yyyy-MM-dd HH:mm:ss').format(match.date)} '
                           '(${match.patternLabel})',
                 color: match == null ? colors.warning : colors.success,
@@ -96,14 +96,14 @@ class _PatternsScreenState extends ConsumerState<PatternsScreen> {
               children: [
                 Expanded(
                   child: Text(
-                    'Patterns (${patterns.length})',
+                    'Rules (${patterns.length})',
                     style: theme.textTheme.titleMedium,
                   ),
                 ),
                 FilledButton.icon(
                   onPressed: _add,
                   icon: const Icon(Icons.add_rounded, size: 18),
-                  label: const Text('Add Custom'),
+                  label: const Text('Add rule'),
                 ),
               ],
             ),

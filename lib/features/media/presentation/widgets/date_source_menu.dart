@@ -20,7 +20,7 @@ class DateSourceMenu extends ConsumerWidget {
       initialValue: current,
       onSelected: (strategy) async {
         final queue = ref.read(mediaQueueProvider);
-        if (queue.items.any((i) => i.isManualEdit)) {
+        if (queue.hasUnsavedEdits) {
           final discard = await showConfirmDialog(
             context,
             title: 'Discard your date changes?',

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:chronofix/core/text/plural.dart';
 import 'package:chronofix/core/platform/media_platform.dart';
 import 'package:chronofix/core/theme/app_colors.dart';
 import 'package:chronofix/core/theme/app_tokens.dart';
@@ -22,13 +23,13 @@ class ApplySheet extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Save new dates to $count file(s)?',
+              'Save new dates to ${fileCount(count)}?',
               style: Theme.of(context).textTheme.titleMedium,
             ),
             if (ref.watch(mediaPlatformProvider).canWriteExif)
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Also save inside photos'),
+                title: const Text('Save date inside photos'),
                 subtitle: const Text('JPG, PNG, WebP. Videos: file date only.'),
                 value: settings.writeExif,
                 onChanged: (v) => ref

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:chronofix/core/widgets/confirm_dialog.dart';
 import 'package:chronofix/core/theme/app_colors.dart';
 import 'package:chronofix/core/theme/app_tokens.dart';
 import 'package:chronofix/core/widgets/empty_state.dart';
@@ -37,7 +38,11 @@ class ActivityLogView extends ConsumerWidget {
         Align(
           alignment: Alignment.centerRight,
           child: TextButton.icon(
-            onPressed: ref.read(activityLogProvider.notifier).clear,
+            onPressed: () {
+              final log = ref.read(activityLogProvider.notifier);
+              log.clear();
+              showUndo(context, 'Log cleared.', () => log.restore(logs));
+            },
             icon: const Icon(Icons.clear_all_rounded, size: 18),
             label: const Text('Clear logs'),
           ),

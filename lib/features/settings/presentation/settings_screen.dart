@@ -2,6 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:chronofix/core/platform/media_platform.dart';
+import 'package:chronofix/core/widgets/confirm_dialog.dart';
 import 'package:chronofix/core/constants/legal_copy.dart';
 import 'package:chronofix/core/theme/app_tokens.dart';
 import 'package:chronofix/features/legal/presentation/legal_document_screen.dart';
@@ -38,6 +40,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       );
     }
     _rule.clear();
+  }
+
+  void _removeRule(String rule) {
+    final settings = ref.read(settingsProvider);
+    _save(
+      settings.copyWith(
+        ignorePatterns: [
+          for (final r in settings.ignorePatterns)
+            if (r != rule) r,
+        ],
+      ),
+    );
+    showUndo(context, 'Removed "$rule".', () {
+      if (!mounted) return;
+      final current = ref.read(settingsProvider);
+      if (current.ignorePatterns.contains(rule)) return;
+      _save(
+        current.copyWith(ignorePatterns: [...current.ignorePatterns, rule]),
+      );
+    });
   }
 
   /// A dropdown row. The saved value is always offered, even if it is not one
@@ -115,14 +137,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     onChanged: (v) =>
                         _save(settings.copyWith(createBackupBeforeApply: v)),
                   ),
-                  SwitchListTile(
-                    title: const Text('Write EXIF date to photos'),
-                    subtitle: const Text(
-                      'Helps galleries sort by the new date',
+                  if (ref.watch(mediaPlatformProvider).canWriteExif)
+                    SwitchListTile(
+                      title: const Text('Save date inside photos'),
+                      subtitle: const Text(
+                        'Helps galleries sort by the new date',
+                      ),
+                      value: settings.writeExif,
+                      onChanged: (v) => _save(settings.copyWith(writeExif: v)),
                     ),
-                    value: settings.writeExif,
-                    onChanged: (v) => _save(settings.copyWith(writeExif: v)),
-                  ),
                   SwitchListTile(
                     title: const Text('Camera used UTC time'),
                     value: settings.timezoneMode == TimezoneMode.utc,
@@ -141,7 +164,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     (y) => settings.copyWith(minValidYear: y),
                   ),
                   _choice(
-                    'Time when name has none',
+                    'Time for date-only names',
                     null,
                     settings.fallbackHour,
                     const [0, 6, 9, 12, 18, 21],
@@ -151,7 +174,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ],
               ),
             ),
-            section('Ignore List'),
+            section('Ignore list'),
             Row(
               children: [
                 Expanded(
@@ -159,6 +182,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     controller: _rule,
                     onSubmitted: (_) => _addRule(),
                     decoration: const InputDecoration(
+                      labelText: 'Folder or pattern to skip',
                       hintText: 'e.g. Stickers or *thumb*',
                     ),
                   ),
@@ -175,14 +199,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 for (final rule in settings.ignorePatterns)
                   InputChip(
                     label: Text(rule),
-                    onDeleted: () => _save(
-                      settings.copyWith(
-                        ignorePatterns: [
-                          for (final r in settings.ignorePatterns)
-                            if (r != rule) r,
-                        ],
-                      ),
-                    ),
+                    onDeleted: () => _removeRule(rule),
                   ),
               ],
             ),

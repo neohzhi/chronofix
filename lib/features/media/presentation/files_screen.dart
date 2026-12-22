@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:chronofix/core/text/plural.dart';
+import 'package:chronofix/features/media/presentation/widgets/error_banner.dart';
 import 'package:chronofix/app/shell_tab.dart';
 import 'package:chronofix/core/platform/ensure_storage_access.dart';
 import 'package:chronofix/core/theme/app_tokens.dart';
@@ -30,13 +32,13 @@ class FilesScreen extends ConsumerWidget {
           .read(mediaQueueProvider.notifier)
           .applySelected();
       if (result == null || !context.mounted) return;
-      showMessage(
-        context,
-        result.failed == 0
-            ? '${result.updated} file(s) updated'
-            : '${result.updated} updated, ${result.failed} failed. '
-                  'See History → Activity log.',
-      );
+      final summary = [
+        if (result.cancelled) 'Cancelled.',
+        '${fileCount(result.updated)} updated.',
+        if (result.failed > 0)
+          '${result.failed} failed. See the activity log in History.',
+      ];
+      showMessage(context, summary.join(' '));
     } catch (e) {
       if (context.mounted) showMessage(context, 'Could not save: $e');
     }
@@ -65,6 +67,10 @@ class FilesScreen extends ConsumerWidget {
 
     return Column(
       children: [
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          child: ScanErrorBanner(),
+        ),
         // Only offer filters that would show something.
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -103,7 +109,7 @@ class FilesScreen extends ConsumerWidget {
         ),
         Expanded(
           child: visible.isEmpty
-              ? const Center(child: Text('Nothing here'))
+              ? const Center(child: Text('No files in this filter'))
               : ListView.builder(
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.md,

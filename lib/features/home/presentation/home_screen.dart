@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:chronofix/core/widgets/confirm_dialog.dart';
+import 'package:chronofix/features/media/presentation/widgets/error_banner.dart';
 import 'package:chronofix/app/shell_tab.dart';
 import 'package:chronofix/core/platform/ensure_storage_access.dart';
 import 'package:chronofix/core/theme/app_colors.dart';
@@ -18,6 +20,15 @@ class HomeScreen extends ConsumerWidget {
     FixStrategy strategy,
   ) async {
     if (!await ensureStorageAccess(context, ref) || !context.mounted) return;
+    if (ref.read(mediaQueueProvider).hasUnsavedEdits) {
+      final discard = await showConfirmDialog(
+        context,
+        title: 'Discard your date changes?',
+        message: 'Opening a folder replaces the current list.',
+        confirmLabel: 'Discard',
+      );
+      if (!discard || !context.mounted) return;
+    }
     // Captured first: this screen may be gone when the scan finishes.
     final tabs = ref.read(shellTabProvider.notifier);
     if (await ref.read(mediaQueueProvider.notifier).pickFolder(strategy)) {
@@ -29,7 +40,6 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final colors = context.statusColors;
-    final error = ref.watch(mediaQueueProvider.select((q) => q.error));
 
     Widget tile(
       FixStrategy strategy,
@@ -38,36 +48,39 @@ class HomeScreen extends ConsumerWidget {
       String title,
       String caption,
     ) => Expanded(
-      child: Card(
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => _start(context, ref, strategy),
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                CircleAvatar(
-                  radius: 28,
-                  backgroundColor: color.withValues(alpha: 0.14),
-                  child: Icon(icon, color: color, size: 30),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
+      child: Semantics(
+        button: true,
+        child: Card(
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => _start(context, ref, strategy),
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  CircleAvatar(
+                    radius: 28,
+                    backgroundColor: color.withValues(alpha: 0.14),
+                    child: Icon(icon, color: color, size: 30),
                   ),
-                ),
-                Text(
-                  caption,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                  const SizedBox(height: AppSpacing.md),
+                  Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
-              ],
+                  Text(
+                    caption,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -90,7 +103,7 @@ class HomeScreen extends ConsumerWidget {
         row([
           tile(
             FixStrategy.metadataThenFilename,
-            Icons.auto_fix_high_rounded,
+            Icons.event_available_rounded,
             colors.success,
             'Auto fix',
             'Recommended',
@@ -120,20 +133,8 @@ class HomeScreen extends ConsumerWidget {
             'Uses .json files',
           ),
         ]),
-        if (error != null) ...[
-          const SizedBox(height: AppSpacing.md),
-          Card(
-            child: ListTile(
-              leading: Icon(Icons.error_outline_rounded, color: colors.danger),
-              title: Text(error, style: theme.textTheme.bodySmall),
-              trailing: IconButton(
-                tooltip: 'Dismiss',
-                onPressed: ref.read(mediaQueueProvider.notifier).dismissError,
-                icon: const Icon(Icons.close, size: 18),
-              ),
-            ),
-          ),
-        ],
+        const SizedBox(height: AppSpacing.md),
+        const ScanErrorBanner(),
       ],
     );
   }

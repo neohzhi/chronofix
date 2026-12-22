@@ -75,6 +75,8 @@ class MediaTile extends StatelessWidget {
           children: [
             TextSpan(
               text: '${changed ? '→ ' : ''}${shortDateTime.format(date)}  ',
+              semanticsLabel:
+                  '${changed ? 'New date ' : ''}${shortDateTime.format(date)}, ',
             ),
             TextSpan(
               text: status.label,

@@ -78,7 +78,10 @@ class _DurationDialogState extends State<DurationDialog> {
                   controller: _amount,
                   keyboardType: TextInputType.number,
                   onSubmitted: (_) => _submit(),
-                  decoration: InputDecoration(errorText: _error),
+                  decoration: InputDecoration(
+                    labelText: 'Amount',
+                    errorText: _error,
+                  ),
                 ),
               ),
               const SizedBox(width: AppSpacing.md),

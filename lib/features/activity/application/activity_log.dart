@@ -19,4 +19,8 @@ class ActivityLog extends Notifier<List<LogEntry>> {
       add(LogEntry(timestamp: DateTime.now(), level: level, message: message));
 
   void clear() => state = const [];
+
+  /// Puts cleared entries back behind anything logged since.
+  void restore(List<LogEntry> entries) =>
+      state = [...state, ...entries].take(_capacity).toList();
 }
