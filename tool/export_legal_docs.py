@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Regenerates docs/legal/*.md and *.html from lib/core/constants/legal_copy.dart so the
 public (hosted) policy always matches the in-app text. Run from the project
-root:  python3 tool/export_legal_docs.py"""
+root:  python3 tool/export_legal_docs.py  (add --check to verify only)"""
 import html
+import sys
 import pathlib
 import re
 
@@ -93,6 +94,17 @@ def page(title, body):
     return PAGE.format(title=html.escape(title), body=body)
 
 
+check = '--check' in sys.argv
+stale = []
+
+
+def emit(path, content):
+    if not check:
+        path.write_text(content, encoding='utf-8')
+    elif not path.exists() or path.read_text(encoding='utf-8') != content:
+        stale.append(path.name)
+
+
 links = []
 for fname, title, name in (
     ('privacy-policy', 'Privacy Policy', 'privacyPolicy'),
@@ -107,18 +119,22 @@ for fname, title, name in (
     for h, b in sections(name):
         md += [f'## {h}', '', b, '']
         parts += [f'<h2>{html.escape(h)}</h2>', f'<p>{html.escape(b)}</p>']
-    (outdir / f'{fname}.md').write_text('\n'.join(md), encoding='utf-8')
-    (outdir / f'{fname}.html').write_text(page(full, '\n'.join(parts)), encoding='utf-8')
+    emit(outdir / f'{fname}.md', '\n'.join(md))
+    emit(outdir / f'{fname}.html', page(full, '\n'.join(parts)))
     links.append(f'<li><a href="{fname}.html">{html.escape(title)}</a></li>')
-    print('wrote', outdir / f'{fname}.md', 'and .html')
+    if not check:
+        print('wrote', outdir / f'{fname}.md', 'and .html')
 
-(outdir / 'index.html').write_text(
+emit(
+    outdir / 'index.html',
     page(
         vars_['appName'],
         f"<h1>{html.escape(vars_['appName'])}</h1>\n<ul>\n"
         + '\n'.join(links)
         + '\n</ul>',
-    ),
-    encoding='utf-8',
+    )
 )
-print('wrote', outdir / 'index.html')
+if not check:
+    print('wrote', outdir / 'index.html')
+if stale:
+    sys.exit('Out of date: ' + ', '.join(stale))

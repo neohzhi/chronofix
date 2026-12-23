@@ -21,6 +21,7 @@ concurrency:
 
 jobs:
   deploy:
-    uses: neohzhi/flutter-ci-templates/.github/workflows/reusable-legal-pages.yml@main
+    uses: neohzhi/flutter-ci-templates/.github/workflows/reusable-legal-pages.yml@v1
     with:
       site-title: "ChronoFix — Legal"
+      check-command: "python3 tool/export_legal_docs.py --check"

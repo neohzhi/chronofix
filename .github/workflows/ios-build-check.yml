@@ -23,4 +23,4 @@ concurrency:
 
 jobs:
   build:
-    uses: neohzhi/flutter-ci-templates/.github/workflows/reusable-ios-build-check.yml@main
+    uses: neohzhi/flutter-ci-templates/.github/workflows/reusable-ios-build-check.yml@v1
