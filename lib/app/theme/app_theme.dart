@@ -5,8 +5,6 @@ import 'package:chronofix/core/theme/app_tokens.dart';
 
 /// Light and dark themes built from one component recipe.
 abstract final class AppTheme {
-  static const _fontFamily = 'Inter';
-
   static ThemeData dark() => _build(
     canvas: const Color(0xFF0F172A),
     inputFill: const Color(0xFF272F42),
@@ -53,11 +51,7 @@ abstract final class AppTheme {
     required Color inputFill,
     required StatusColors status,
   }) {
-    final base = ThemeData(
-      useMaterial3: true,
-      colorScheme: scheme,
-      fontFamily: _fontFamily,
-    );
+    final base = ThemeData(useMaterial3: true, colorScheme: scheme);
     final text = base.textTheme;
     final buttonShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppSpacing.radiusMd),

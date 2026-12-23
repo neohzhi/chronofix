@@ -15,6 +15,11 @@ class MediaPlatform {
 
   bool get canWriteExif => Platform.isAndroid;
 
+  /// Where this user's internal storage is mounted. Android only.
+  Future<String> storageRoot() async =>
+      await _channel.invokeMethod<String>('storageRoot') ??
+      '/storage/emulated/0';
+
   /// Raw EXIF date and offset tags; a missing tag has a `null` value.
   Future<Map<String, String?>> readExif(String path) async {
     final tags = await _channel.invokeMapMethod<String, String?>('readExif', {

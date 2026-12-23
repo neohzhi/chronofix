@@ -61,9 +61,9 @@ class FilesScreen extends ConsumerWidget {
     final controller = ref.read(mediaQueueProvider.notifier);
     final visible = ref.watch(visibleItemsProvider);
     final filter = ref.watch(previewQueryProvider);
-    final selected = queue.selectedCount;
+    final selected = visible.where((i) => i.selected).length;
     final applicable = ref.watch(applicableCountProvider);
-    final allSelected = queue.items.every((i) => i.selected || !i.isSelectable);
+    final allSelected = visible.every((i) => i.selected || !i.isSelectable);
 
     return Column(
       children: [

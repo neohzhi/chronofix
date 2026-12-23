@@ -19,7 +19,7 @@
 - **EXIF Date Writing (Android):** Optionally update embedded EXIF date tags alongside file modified timestamps so gallery apps sort accurately.
 - **Undo Backups & History:** Automatically record original timestamps and EXIF tags in a local SQLite database before applying changes, with one-tap restore.
 - **Ignore Rules:** Skip unwanted folders or filenames (exact match or `*` wildcards).
-- **Theme Support:** Dark, Light, and System themes using bundled Inter fonts.
+- **Theme Support:** Dark, Light, and System themes, following the system by default.
 - **Strictly Offline & Private:** No internet permission, no accounts, no ads, and no analytics.
 
 ---
@@ -39,7 +39,6 @@ lib/
     ├── patterns/          # Filename parser and custom pattern management
     └── settings/          # Appearance, saving, ignore rules, legal docs, and app info
 assets/
-└── fonts/                 # Bundled Inter font files and license
 docs/
 └── legal/                 # Hosted HTML/Markdown Privacy Policy & Terms of Service
 tool/

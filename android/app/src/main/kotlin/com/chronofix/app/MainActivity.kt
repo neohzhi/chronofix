@@ -1,6 +1,7 @@
 package com.chronofix.app
 
 import android.media.MediaScannerConnection
+import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import androidx.exifinterface.media.ExifInterface
@@ -32,6 +33,7 @@ class MainActivity : FlutterActivity() {
 
     private fun handle(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
+            "storageRoot" -> result.success(Environment.getExternalStorageDirectory().path)
             "scanFiles" -> {
                 val paths = call.argument<List<String>>("paths").orEmpty()
                 MediaScannerConnection.scanFile(applicationContext, paths.toTypedArray(), null, null)

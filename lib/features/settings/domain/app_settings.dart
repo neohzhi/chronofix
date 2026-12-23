@@ -4,7 +4,7 @@ enum TimezoneMode { local, utc }
 
 class AppSettings {
   const AppSettings({
-    this.themeMode = ThemeMode.dark,
+    this.themeMode = ThemeMode.system,
     this.timezoneMode = TimezoneMode.local,
     this.minValidYear = 1990,
     this.maxFutureYears = 1,
@@ -78,7 +78,7 @@ class AppSettings {
     return AppSettings(
       themeMode: ThemeMode.values.firstWhere(
         (m) => m.name == themeName,
-        orElse: () => ThemeMode.dark,
+        orElse: () => ThemeMode.system,
       ),
       timezoneMode: TimezoneMode.values.firstWhere(
         (m) => m.name == tzName,

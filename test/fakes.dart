@@ -29,6 +29,9 @@ class FakeBackups implements BackupRepository {
 }
 
 class FakePlatform implements MediaPlatform {
+  @override
+  Future<String> storageRoot() async => '/storage/emulated/0';
+
   final tags = <String, Map<String, String?>>{};
   var failWrites = false;
 

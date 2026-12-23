@@ -6,12 +6,14 @@ import 'package:chronofix/core/platform/media_platform.dart';
 import 'package:chronofix/features/activity/application/activity_log.dart';
 import 'package:chronofix/features/activity/domain/log_entry.dart';
 import 'package:chronofix/features/backups/application/backup_sessions.dart';
+import 'package:chronofix/features/media/application/preview_filter.dart';
 import 'package:chronofix/features/media/data/media_scanner.dart';
 import 'package:chronofix/features/media/data/timestamp_writer.dart';
 import 'package:chronofix/features/media/domain/date_edit.dart';
 import 'package:chronofix/features/media/domain/date_status.dart';
 import 'package:chronofix/features/media/domain/fix_batch_result.dart';
 import 'package:chronofix/features/media/domain/fix_strategy.dart';
+import 'package:chronofix/features/media/domain/folder_path.dart';
 import 'package:chronofix/features/media/domain/media_item.dart';
 import 'package:chronofix/features/patterns/application/patterns_controller.dart';
 import 'package:chronofix/features/settings/application/settings_controller.dart';
@@ -38,7 +40,13 @@ class MediaQueue {
         i.isManualEdit && (i.selected || i.status != ItemStatus.alreadyMatched),
   );
 
-  int get selectedCount => items.where((i) => i.selected).length;
+  /// What a filter shows. Bulk actions never reach past it.
+  List<MediaItem> shownBy(ItemStatus? status) => status == null
+      ? items
+      : [
+          for (final i in items)
+            if (i.status == status) i,
+        ];
   int countOf(ItemStatus status) =>
       items.where((i) => i.status == status).length;
 
@@ -66,10 +74,23 @@ class MediaQueueController extends Notifier<MediaQueue> {
 
   /// Returns `true` when a new set of files was loaded.
   Future<bool> pickFolder(FixStrategy strategy) => _guard(() async {
-    final root = await FilePicker.getDirectoryPath(
+    final uri = await FilePicker.pickDirectory(
       dialogTitle: 'Select media folder',
     );
-    if (root == null || root.isEmpty) return false;
+    if (uri == null) return false;
+    final root = folderPathFromUri(
+      uri,
+      primaryRoot: uri.isScheme('file')
+          ? ''
+          : await ref.read(mediaPlatformProvider).storageRoot(),
+    );
+    if (root == null) {
+      state = state.withError(
+        'ChronoFix cannot edit that folder. '
+        'Pick one in internal storage or on the SD card.',
+      );
+      return false;
+    }
     return _load(root, strategy);
   });
 
@@ -136,19 +157,29 @@ class MediaQueueController extends Notifier<MediaQueue> {
         : i,
   );
 
-  /// Selects only clean items; warnings stay opt-in.
-  void selectReady() =>
-      _map((i) => i.copyWith(selected: i.status == ItemStatus.ready));
+  List<MediaItem> get _shown =>
+      state.shownBy(ref.read(previewQueryProvider).status);
 
-  void selectAll() => _map((i) => i.copyWith(selected: i.isSelectable));
+  void selectAll() => _mapShown((i) => i.copyWith(selected: i.isSelectable));
 
-  void clearSelection() => _map((i) => i.copyWith(selected: false));
+  void clearSelection() => _mapShown((i) => i.copyWith(selected: false));
+
+  void _mapShown(MediaItem Function(MediaItem item) change) {
+    final paths = {for (final i in _shown) i.path};
+    _map((i) => paths.contains(i.path) ? change(i) : i);
+  }
+
+  /// Staged files can change status, so show them all for review.
+  void _showAll() =>
+      ref.read(previewQueryProvider.notifier).set(PreviewFilter.all);
 
   /// Stages [edit] on the selected files, or only on [onlyPath].
   void stage(DateEdit edit, {String? onlyPath}) {
     bool isTarget(MediaItem i) =>
         i.isSelectable && (onlyPath == null ? i.selected : i.path == onlyPath);
-    final targets = state.items.where(isTarget).toList();
+    final targets = (onlyPath == null ? _shown : state.items)
+        .where(isTarget)
+        .toList();
     final dates = edit.apply([
       for (final i in targets) i.proposedDate ?? i.fileModified,
     ]);
@@ -158,6 +189,7 @@ class MediaQueueController extends Notifier<MediaQueue> {
     final source = edit is Shift || edit is MoveEarliestTo
         ? DateSource.batchShift
         : DateSource.manual;
+    _showAll();
     _map((i) {
       final date = next[i.path];
       return date == null
@@ -167,20 +199,24 @@ class MediaQueueController extends Notifier<MediaQueue> {
   }
 
   /// Stages each file's own modified date, to be saved inside the photo.
-  void stageFileDates() => _map(
-    (i) => i.selected && i.supportsExif
-        ? _propose(i, i.fileModified, DateSource.fileModified)
-        : i,
-  );
+  void stageFileDates() {
+    _mapShown(
+      (i) => i.selected && i.supportsExif
+          ? _propose(i, i.fileModified, DateSource.fileModified)
+          : i,
+    );
+    _showAll();
+  }
 
   Future<FixBatchResult?> applySelected() async {
     final queue = state;
+    final items = _shown;
     final settings = ref.read(settingsProvider);
     return _job.run('Saving dates…', (token, onProgress) async {
       final result = await ref
           .read(timestampWriterProvider)
           .apply(
-            queue.items,
+            items,
             operationType: queue.strategy.name,
             createBackup: settings.createBackupBeforeApply,
             writeExif: settings.writeExif,
@@ -235,9 +271,10 @@ final applicableCountProvider = Provider<int>((ref) {
   final writeExif =
       ref.watch(settingsProvider.select((s) => s.writeExif)) &&
       ref.watch(mediaPlatformProvider).canWriteExif;
+  final status = ref.watch(previewQueryProvider).status;
   return ref
       .watch(mediaQueueProvider)
-      .items
+      .shownBy(status)
       .where((i) => i.canApply(writeExif: writeExif))
       .length;
 });

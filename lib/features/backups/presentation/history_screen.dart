@@ -107,10 +107,14 @@ class HistoryScreen extends ConsumerWidget {
                               onPressed: () => _restore(context, ref, session),
                               child: const Text('Undo'),
                             ),
-                            IconButton(
-                              tooltip: 'Delete backup',
-                              onPressed: () => _delete(context, ref, session),
-                              icon: const Icon(Icons.delete_outline_rounded),
+                            PopupMenuButton<void>(
+                              tooltip: 'More options',
+                              itemBuilder: (_) => [
+                                PopupMenuItem(
+                                  onTap: () => _delete(context, ref, session),
+                                  child: const Text('Delete backup'),
+                                ),
+                              ],
                             ),
                           ],
                         ),

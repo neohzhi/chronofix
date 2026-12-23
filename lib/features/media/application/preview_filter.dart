@@ -29,12 +29,8 @@ class PreviewFilterController extends Notifier<PreviewFilter> {
   void set(PreviewFilter filter) => state = filter;
 }
 
-final visibleItemsProvider = Provider<List<MediaItem>>((ref) {
-  final items = ref.watch(mediaQueueProvider).items;
-  final status = ref.watch(previewQueryProvider).status;
-  if (status == null) return items;
-  return [
-    for (final item in items)
-      if (item.status == status) item,
-  ];
-});
+final visibleItemsProvider = Provider<List<MediaItem>>(
+  (ref) => ref
+      .watch(mediaQueueProvider)
+      .shownBy(ref.watch(previewQueryProvider).status),
+);

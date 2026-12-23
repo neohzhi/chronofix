@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:chronofix/core/platform/media_platform.dart';
 import 'package:chronofix/core/widgets/confirm_dialog.dart';
 import 'package:chronofix/features/media/application/media_queue_controller.dart';
+import 'package:chronofix/features/media/application/preview_filter.dart';
 import 'package:chronofix/features/media/domain/date_edit.dart';
 import 'package:chronofix/features/media/presentation/widgets/duration_dialog.dart';
 import 'package:chronofix/features/media/presentation/widgets/pickers.dart';
@@ -51,8 +52,7 @@ Future<void> showChangeDate(BuildContext context, WidgetRef ref) async {
   final queue = ref.read(mediaQueueProvider.notifier);
   final firstYear = ref.read(settingsProvider).minValidYear;
   final selected = ref
-      .read(mediaQueueProvider)
-      .items
+      .read(visibleItemsProvider)
       .where((i) => i.selected)
       .toList();
 
