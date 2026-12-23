@@ -5,6 +5,7 @@ import 'package:chronofix/core/platform/media_platform.dart';
 import 'package:chronofix/core/text/plural.dart';
 import 'package:chronofix/core/widgets/confirm_dialog.dart';
 import 'package:chronofix/features/media/application/media_queue_controller.dart';
+import 'package:chronofix/features/media/domain/ordered_folder.dart';
 
 /// Android only: it relies on the media library's added time.
 class OrderedCopyButton extends ConsumerWidget {

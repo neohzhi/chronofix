@@ -4,9 +4,6 @@ import 'package:path/path.dart' as p;
 
 import 'package:chronofix/core/job/cancellation_token.dart';
 
-/// Holds the copies. Scans skip it so they are never listed twice.
-const orderedFolderName = 'ChronoFix ordered';
-
 typedef OrderedCopyResult = ({int copied, List<String> errors, bool cancelled});
 
 /// Copies files oldest first, so galleries that sort by the time a file was

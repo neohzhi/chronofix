@@ -20,6 +20,7 @@ import 'package:chronofix/features/media/domain/fix_batch_result.dart';
 import 'package:chronofix/features/media/domain/fix_strategy.dart';
 import 'package:chronofix/features/media/domain/folder_path.dart';
 import 'package:chronofix/features/media/domain/media_item.dart';
+import 'package:chronofix/features/media/domain/ordered_folder.dart';
 import 'package:chronofix/features/patterns/application/patterns_controller.dart';
 import 'package:chronofix/features/settings/application/settings_controller.dart';
 import 'package:chronofix/features/settings/domain/app_settings.dart';
