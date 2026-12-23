@@ -14,9 +14,7 @@ Future<bool> ensureStorageAccess(BuildContext context, WidgetRef ref) async {
     final agreed = await showConfirmDialog(
       context,
       title: 'Allow file access',
-      message:
-          'To change file dates, Android requires "All files access". '
-          'ChronoFix works offline and only opens the folders you pick.',
+      message: 'Needed to change file dates. Works offline.',
       confirmLabel: 'Continue',
     );
     if (!agreed) return false;

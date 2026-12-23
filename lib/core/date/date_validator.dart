@@ -116,7 +116,7 @@ abstract final class DateValidator {
     if (dt.year > maxValidYear) {
       warnings.add('Year ${dt.year} is past your maximum ($maxValidYear).');
     } else if (dt.isAfter(now.add(const Duration(days: 2)))) {
-      warnings.add('Date is in the future relative to device clock.');
+      warnings.add('Date is in the future.');
     }
 
     return DateValidationResult(isValid: true, date: dt, warnings: warnings);

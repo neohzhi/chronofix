@@ -40,3 +40,24 @@ Map<String, String?> exifTagsFor(
   }
   return tags;
 }
+
+/// Reads a clock time in the zone the camera recorded, such as `+08:00`.
+/// Without a valid offset the date is returned unchanged.
+DateTime? applyExifOffset(DateTime? clock, String? offset) {
+  final match = RegExp(r'^([+-])(\d{2}):(\d{2})$')
+      .firstMatch(offset?.trim() ?? '');
+  if (clock == null || match == null) return clock;
+  final hours = int.parse(match[2]!);
+  final minutes = int.parse(match[3]!);
+  if (hours > 14 || minutes > 59) return clock;
+  final shift = Duration(hours: hours, minutes: minutes);
+  final utc = DateTime.utc(
+    clock.year,
+    clock.month,
+    clock.day,
+    clock.hour,
+    clock.minute,
+    clock.second,
+  );
+  return match[1] == '+' ? utc.subtract(shift) : utc.add(shift);
+}

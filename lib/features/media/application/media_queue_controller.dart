@@ -90,10 +90,7 @@ class MediaQueueController extends Notifier<MediaQueue> {
           : await ref.read(mediaPlatformProvider).storageRoot(),
     );
     if (root == null) {
-      state = state.withError(
-        'ChronoFix cannot edit that folder. '
-        'Pick one in internal storage or on the SD card.',
-      );
+      state = state.withError('Cannot edit that folder. Try another.');
       return false;
     }
     return _load(root, strategy);

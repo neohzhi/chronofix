@@ -5,7 +5,6 @@ import 'package:chronofix/core/platform/media_platform.dart';
 import 'package:chronofix/core/text/plural.dart';
 import 'package:chronofix/core/widgets/confirm_dialog.dart';
 import 'package:chronofix/features/media/application/media_queue_controller.dart';
-import 'package:chronofix/features/media/data/ordered_copy.dart';
 
 /// Android only: it relies on the media library's added time.
 class OrderedCopyButton extends ConsumerWidget {
@@ -36,10 +35,8 @@ class OrderedCopyButton extends ConsumerWidget {
       context,
       title: 'Copy ${fileCount(count)} in date order?',
       message:
-          'For galleries that sort by the date added. Copies use saved file '
-          'dates and go into "$orderedFolderName". Originals stay, so your '
-          'gallery will show both and you need the free space. Takes about '
-          '$minutes min or more. Keep ChronoFix open.',
+          'Originals stay, so photos show twice. '
+          'Takes $minutes+ min. Keep the app open.',
       confirmLabel: 'Copy',
     );
     if (!confirmed || !context.mounted) return;

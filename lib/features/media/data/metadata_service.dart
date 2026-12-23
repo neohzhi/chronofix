@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:exif/exif.dart';
+import 'package:chronofix/features/media/domain/exif_tags.dart';
 import 'package:chronofix/core/date/date_validator.dart';
 
 class ExtractedMetadata {
@@ -65,24 +66,33 @@ class MetadataService {
         return const ExtractedMetadata();
       }
 
-      final original = DateValidator.parseExifDate(
-        tags['EXIF DateTimeOriginal']?.printable,
-        asUtc: asUtc,
+      final original = applyExifOffset(
+        DateValidator.parseExifDate(
+          tags['EXIF DateTimeOriginal']?.printable,
+          asUtc: asUtc,
+        ),
+        tags['EXIF OffsetTimeOriginal']?.printable,
       );
-      final digitized = DateValidator.parseExifDate(
-        tags['EXIF DateTimeDigitized']?.printable,
-        asUtc: asUtc,
+      final digitized = applyExifOffset(
+        DateValidator.parseExifDate(
+          tags['EXIF DateTimeDigitized']?.printable,
+          asUtc: asUtc,
+        ),
+        tags['EXIF OffsetTimeDigitized']?.printable,
       );
-      final dateTime = DateValidator.parseExifDate(
-        tags['Image DateTime']?.printable,
-        asUtc: asUtc,
+      final dateTime = applyExifOffset(
+        DateValidator.parseExifDate(
+          tags['Image DateTime']?.printable,
+          asUtc: asUtc,
+        ),
+        tags['EXIF OffsetTime']?.printable,
       );
 
       final warnings = <String>[];
       if (original == null &&
           tags['EXIF DateTimeOriginal'] != null &&
           (tags['EXIF DateTimeOriginal']?.printable ?? '').trim().isNotEmpty) {
-        warnings.add('EXIF DateTimeOriginal exists but could not be parsed.');
+        warnings.add('Photo date is unreadable.');
       }
 
       return ExtractedMetadata(
@@ -104,7 +114,7 @@ class MetadataService {
       final fileSize = await file.length();
       if (fileSize < 16) {
         return const ExtractedMetadata(
-          warnings: ['Video file is too small to contain valid metadata.'],
+          warnings: ['Video is too small to read.'],
         );
       }
 
@@ -123,15 +133,13 @@ class MetadataService {
       final unixSeconds = creation - _quickTimeToUnixEpochSeconds;
       // Guard against unset QuickTime 0 timestamp or wild corruption
       if (unixSeconds <= 0) {
-        return const ExtractedMetadata(
-          warnings: ['Video header creation time is unset (zero epoch).'],
-        );
+        return const ExtractedMetadata(warnings: ['Video has no date.']);
       }
 
       // Reasonable range: 1990-01-01 .. 2100-01-01
       if (unixSeconds < 631152000 || unixSeconds > 4102444800) {
         return const ExtractedMetadata(
-          warnings: ['Video header creation time is outside valid range.'],
+          warnings: ['Video date is out of range.'],
         );
       }
 

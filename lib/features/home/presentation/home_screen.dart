@@ -23,7 +23,7 @@ class HomeScreen extends ConsumerWidget {
       final discard = await showConfirmDialog(
         context,
         title: 'Discard your date changes?',
-        message: 'Opening a folder replaces the current list.',
+        message: 'The current list is replaced.',
         confirmLabel: 'Discard',
       );
       if (!discard || !context.mounted) return;
@@ -65,31 +65,31 @@ class HomeScreen extends ConsumerWidget {
                   FixStrategy.metadataThenFilename,
                   Icons.event_available_rounded,
                   'Auto fix',
-                  'Recommended. Photo data first, then the file name.',
+                  'Best for most files',
                 ),
                 task(
                   FixStrategy.filenameOnly,
                   Icons.chat_rounded,
                   'WhatsApp & social',
-                  'Takes the date from the file name.',
+                  'Uses file names',
                 ),
                 task(
                   FixStrategy.googleTakeout,
                   Icons.cloud_download_rounded,
                   'Google Takeout',
-                  'Takes the date from the .json files.',
+                  'Uses .json files',
                 ),
                 task(
                   FixStrategy.metaExport,
                   Icons.groups_rounded,
                   'Facebook and Instagram',
-                  'Takes the date from a JSON data export.',
+                  'Uses your data export',
                 ),
                 task(
                   FixStrategy.manual,
                   Icons.edit_calendar_rounded,
                   'Edit dates',
-                  'Set them yourself.',
+                  'Set your own',
                 ),
               ],
             ).toList(),

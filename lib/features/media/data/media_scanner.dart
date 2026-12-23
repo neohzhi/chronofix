@@ -234,16 +234,16 @@ class MediaScanner {
       if (match != null) {
         takeoutDate = match.date;
         if (match.fieldUsed == 'creationTime') {
-          warnings.add('Takeout has no capture time; this is the upload time.');
+          warnings.add('Upload time, not capture time.');
         }
       } else {
-        warnings.add('No matching Google Takeout .json sidecar found.');
+        warnings.add('No Takeout .json found.');
       }
     }
 
     final metaDate = metaExport?.dateFor(filePath);
     if (strategy == FixStrategy.metaExport && metaDate == null) {
-      warnings.add('No date for this file in the export.');
+      warnings.add('Not in the export.');
     }
 
     // 4. Resolve best proposed date by strategy priority
