@@ -10,6 +10,7 @@ import 'package:chronofix/core/platform/media_platform.dart';
 import 'package:chronofix/features/activity/domain/log_entry.dart';
 import 'package:chronofix/features/backups/data/backup_repository.dart';
 import 'package:chronofix/features/backups/domain/backup_models.dart';
+import 'package:chronofix/features/media/data/mp4_dates.dart';
 import 'package:chronofix/features/media/domain/exif_tags.dart';
 import 'package:chronofix/features/media/domain/fix_batch_result.dart';
 import 'package:chronofix/features/media/domain/media_item.dart';
@@ -99,6 +100,16 @@ class TimestampWriter {
     );
   }
 
+  /// Backup key for a video header snapshot, stored beside photo tags.
+  static const _videoKey = 'mp4Header';
+
+  Future<void> _writeTags(String path, Map<String, String?> tags) {
+    final video = tags[_videoKey];
+    return video == null
+        ? _platform.writeExif(path, tags)
+        : Mp4Dates.write(File(path), video);
+  }
+
   Future<FixBatchResult> _run(
     List<_Change> changes, {
     required CancellationToken cancelToken,
@@ -147,7 +158,26 @@ class TimestampWriter {
         final item = change.item;
         var tags = change.exifRestore;
         var existing = const <String, String?>{};
-        if (item != null && writeExif && item.needsExif) {
+        if (item != null &&
+            writeExif &&
+            item.needsExif &&
+            item.supportsVideoDate) {
+          final plan = await Mp4Dates.plan(
+            file,
+            change.time,
+            onlyMissing: !item.isManualEdit,
+          );
+          if (plan != null) {
+            tags = {_videoKey: plan.after};
+            existing = {_videoKey: plan.before};
+          } else {
+            log(
+              LogLevel.warning,
+              '$name: video header left as is.',
+              change.path,
+            );
+          }
+        } else if (item != null && writeExif && item.needsExif) {
           existing = await _platform.readExif(change.path);
           final planned = exifTagsFor(
             change.time,
@@ -178,7 +208,7 @@ class TimestampWriter {
           if (item != null) {
             previousTags = {for (final k in tags.keys) k: existing[k]};
           }
-          await _platform.writeExif(change.path, tags);
+          await _writeTags(change.path, tags);
           exifWritten.add(change.path);
         }
         // Last, because rewriting EXIF resets the modified time.
@@ -193,7 +223,7 @@ class TimestampWriter {
         var message = 'Failed $name: $e';
         try {
           if (previousTags != null) {
-            await _platform.writeExif(change.path, previousTags);
+            await _writeTags(change.path, previousTags);
             await file.setLastModified(original!);
           }
           exifWritten.remove(change.path);

@@ -240,7 +240,12 @@ class MediaQueueController extends Notifier<MediaQueue> {
     if (modified == null) return i;
     return i.copyWith(
       fileModified: modified,
-      exifDateTimeOriginal: result.exifWritten.contains(i.path)
+      exifDateTimeOriginal:
+          i.kind == MediaKind.image && result.exifWritten.contains(i.path)
+          ? i.proposedDate
+          : null,
+      videoCreationDate:
+          i.kind == MediaKind.video && result.exifWritten.contains(i.path)
           ? i.proposedDate
           : null,
       status: ItemStatus.alreadyMatched,

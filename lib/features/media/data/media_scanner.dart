@@ -42,7 +42,10 @@ class MediaScanner {
     final paths = {for (final raw in rawPaths) p.normalize(raw)}.toList();
     final items = <MediaItem>[];
     final meta = strategy == FixStrategy.metaExport && root != null
-        ? await MetaExportIndex.load(root)
+        ? await MetaExportIndex.load(
+            root,
+            isCancelled: () => cancelToken?.isCancelled ?? false,
+          )
         : null;
     for (var i = 0; i < paths.length; i++) {
       if (cancelToken?.isCancelled == true) break;
@@ -200,10 +203,10 @@ class MediaScanner {
       exifDig = meta.exifDateTimeDigitized;
       exifDt = meta.exifDateTime;
       if (usesMetadata) warnings.addAll(meta.warnings);
-    } else if (usesMetadata && kind == MediaKind.video) {
+    } else if (kind == MediaKind.video) {
       final meta = await _metadata.readVideoCreationDate(file);
       videoCreated = meta.videoCreationDate;
-      warnings.addAll(meta.warnings);
+      if (usesMetadata) warnings.addAll(meta.warnings);
     }
 
     // 2. Filename parsing

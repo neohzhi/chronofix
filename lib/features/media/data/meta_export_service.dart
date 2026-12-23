@@ -10,7 +10,10 @@ class MetaExportIndex {
   final Map<String, List<(String uri, DateTime date)>> _byName;
 
   /// Reads every `.json` file under [root]. Unreadable ones are skipped.
-  static Future<MetaExportIndex> load(String root) async {
+  static Future<MetaExportIndex> load(
+    String root, {
+    bool Function()? isCancelled,
+  }) async {
     final byName = <String, List<(String, DateTime)>>{};
 
     void visit(Object? node) {
@@ -19,12 +22,12 @@ class MetaExportIndex {
       } else if (node is Map) {
         final uri = node['uri'];
         // The capture time is nested deeper than the upload time.
-        final seconds =
-            _find(node, 'taken_timestamp') ?? node['creation_timestamp'];
-        if (uri is String && seconds is int && seconds > 0) {
+        final taken = _find(node, 'taken_timestamp');
+        final seconds = _isDate(taken) ? taken : node['creation_timestamp'];
+        if (uri is String && _isDate(seconds)) {
           byName.putIfAbsent(p.posix.basename(uri), () => []).add((
             uri,
-            DateTime.fromMillisecondsSinceEpoch(seconds * 1000),
+            DateTime.fromMillisecondsSinceEpoch((seconds as int) * 1000),
           ));
         }
         node.values.forEach(visit);
@@ -35,8 +38,11 @@ class MetaExportIndex {
       await for (final entity in Directory(
         root,
       ).list(recursive: true, followLinks: false)) {
+        if (isCancelled?.call() ?? false) break;
         if (entity is! File || p.extension(entity.path) != '.json') continue;
         try {
+          // Export indexes are small; a huge file is something else.
+          if (await entity.length() > 32 << 20) continue;
           visit(jsonDecode(await entity.readAsString()));
         } on FormatException {
           continue;
@@ -49,6 +55,10 @@ class MetaExportIndex {
     }
     return MetaExportIndex._(byName);
   }
+
+  /// Rejects values that are not seconds from 1970 to 2100.
+  static bool _isDate(Object? value) =>
+      value is int && value > 0 && value < 4102444800;
 
   static Object? _find(Object? node, String key) {
     if (node is Map && node[key] != null) return node[key];

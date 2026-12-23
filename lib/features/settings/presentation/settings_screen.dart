@@ -139,7 +139,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                   if (ref.watch(mediaPlatformProvider).canWriteExif)
                     SwitchListTile(
-                      title: const Text('Save date inside photos'),
+                      title: const Text('Save date inside photos and videos'),
                       subtitle: const Text(
                         'Helps galleries sort by the new date',
                       ),

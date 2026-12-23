@@ -114,11 +114,23 @@ class MediaItem {
       dateSource == DateSource.batchShift ||
       dateSource == DateSource.fileModified;
 
-  /// Automatic fixes only fill a missing photo date.
+  bool get supportsVideoDate =>
+      kind == MediaKind.video &&
+      const {
+        '.mp4',
+        '.mov',
+        '.m4v',
+        '.3gp',
+        '.3gpp',
+      }.contains(extension.toLowerCase());
+
+  /// Automatic fixes only fill a missing capture date.
   bool get needsExif {
     final proposed = proposedDate;
-    if (proposed == null || !supportsExif) return false;
-    final current = exifDateTimeOriginal;
+    if (proposed == null || !(supportsExif || supportsVideoDate)) return false;
+    final current = kind == MediaKind.video
+        ? videoCreationDate
+        : exifDateTimeOriginal;
     if (current == null) return true;
     return isManualEdit && current.difference(proposed).inSeconds.abs() > 2;
   }
