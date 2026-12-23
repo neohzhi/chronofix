@@ -7,6 +7,7 @@ import 'package:chronofix/core/job/cancellation_token.dart';
 import 'package:chronofix/features/media/data/google_takeout_service.dart';
 import 'package:chronofix/features/media/data/meta_export_service.dart';
 import 'package:chronofix/features/media/data/metadata_service.dart';
+import 'package:chronofix/features/media/data/ordered_copy.dart';
 import 'package:chronofix/features/media/domain/date_status.dart';
 import 'package:chronofix/features/media/domain/fix_strategy.dart';
 import 'package:chronofix/features/media/domain/ignore_rules.dart';
@@ -76,7 +77,9 @@ class MediaScanner {
       try {
         await for (final entity in folder.list(followLinks: false)) {
           if (entity is Directory) {
-            pending.add(entity);
+            if (p.basename(entity.path) != orderedFolderName) {
+              pending.add(entity);
+            }
           } else if (entity is File &&
               MediaExtensions.classify(p.extension(entity.path)) !=
                   MediaKind.unsupported) {

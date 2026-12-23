@@ -10,6 +10,7 @@ import 'package:chronofix/features/home/presentation/home_screen.dart';
 import 'package:chronofix/features/media/application/media_queue_controller.dart';
 import 'package:chronofix/features/media/presentation/files_screen.dart';
 import 'package:chronofix/features/media/presentation/widgets/date_source_menu.dart';
+import 'package:chronofix/features/media/presentation/widgets/ordered_copy_button.dart';
 import 'package:chronofix/features/settings/presentation/settings_screen.dart';
 
 class AppShell extends ConsumerWidget {
@@ -42,6 +43,7 @@ class AppShell extends ConsumerWidget {
           appBar: AppBar(
             title: Text(tab.title),
             actions: [
+              if (tab == ShellTab.files) const OrderedCopyButton(),
               if (tab == ShellTab.files) const DateSourceMenu(),
               if (tab == ShellTab.history)
                 IconButton(

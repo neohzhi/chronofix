@@ -32,6 +32,11 @@ class MediaPlatform {
   Future<void> writeExif(String path, Map<String, String?> tags) =>
       _channel.invokeMethod<void>('writeExif', {'path': path, 'tags': tags});
 
+  /// Adds one file to the media library and waits until it is there.
+  Future<void> indexFile(String path) => _channel
+      .invokeMethod<void>('indexFile', {'path': path})
+      .timeout(const Duration(seconds: 15));
+
   Future<void> refreshGallery(List<String> paths) async {
     if (paths.isEmpty) return;
     try {

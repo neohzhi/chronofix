@@ -34,6 +34,15 @@ class MainActivity : FlutterActivity() {
     private fun handle(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "storageRoot" -> result.success(Environment.getExternalStorageDirectory().path)
+            "indexFile" -> {
+                val path = call.argument<String>("path")!!
+                MediaScannerConnection.scanFile(applicationContext, arrayOf(path), null) { _, uri ->
+                    runOnUiThread {
+                        if (uri != null) result.success(null)
+                        else result.error("index", "Not added to the media library", null)
+                    }
+                }
+            }
             "scanFiles" -> {
                 val paths = call.argument<List<String>>("paths").orEmpty()
                 MediaScannerConnection.scanFile(applicationContext, paths.toTypedArray(), null, null)

@@ -48,5 +48,8 @@ class FakePlatform implements MediaPlatform {
   }
 
   @override
+  Future<void> indexFile(String path) async {}
+
+  @override
   Future<void> refreshGallery(List<String> paths) async {}
 }

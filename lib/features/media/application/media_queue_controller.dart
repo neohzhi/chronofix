@@ -1,5 +1,9 @@
+import 'dart:io';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:path/path.dart' as p;
 
 import 'package:chronofix/core/job/job_controller.dart';
 import 'package:chronofix/core/platform/media_platform.dart';
@@ -8,6 +12,7 @@ import 'package:chronofix/features/activity/domain/log_entry.dart';
 import 'package:chronofix/features/backups/application/backup_sessions.dart';
 import 'package:chronofix/features/media/application/preview_filter.dart';
 import 'package:chronofix/features/media/data/media_scanner.dart';
+import 'package:chronofix/features/media/data/ordered_copy.dart';
 import 'package:chronofix/features/media/data/timestamp_writer.dart';
 import 'package:chronofix/features/media/domain/date_edit.dart';
 import 'package:chronofix/features/media/domain/date_status.dart';
@@ -231,6 +236,37 @@ class MediaQueueController extends Notifier<MediaQueue> {
           .read(mediaPlatformProvider)
           .refreshGallery(result.written.keys.toList());
       ref.invalidate(backupSessionsProvider);
+      return result;
+    });
+  }
+
+  /// The files a date-ordered copy would include.
+  List<MediaItem> get copyable => [
+    for (final i in _shown)
+      if (i.selected && i.isSelectable) i,
+  ];
+
+  Future<OrderedCopyResult?> copyInOrder() {
+    final root = state.root!;
+    final files = [for (final i in copyable) (i.path, i.fileModified)];
+    final stamp = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
+    return _job.run('Copying in date order…', (token, onProgress) async {
+      final result = await copyInDateOrder(
+        files,
+        destination: Directory(p.join(root, orderedFolderName, stamp)),
+        cancelToken: token,
+        onProgress: onProgress,
+        index: ref.read(mediaPlatformProvider).indexFile,
+      );
+      for (final error in result.errors) {
+        _log.add(
+          LogEntry(
+            timestamp: DateTime.now(),
+            level: LogLevel.error,
+            message: error,
+          ),
+        );
+      }
       return result;
     });
   }
