@@ -42,7 +42,7 @@ assets/
 docs/
 └── legal/                 # Hosted HTML/Markdown Privacy Policy & Terms of Service
 tool/
-└── export_legal_docs.py   # Generates docs/legal/ from lib/core/constants/legal_copy.dart
+└── generate_legal_docs.py   # Generates docs/legal/ from lib/core/constants/legal_copy.dart
 ```
 
 ---
@@ -84,7 +84,7 @@ flutter run
 When `lib/core/constants/legal_copy.dart` is updated, regenerate the static HTML and Markdown files in `docs/legal/`:
 
 ```bash
-python3 tool/export_legal_docs.py
+python3 tool/generate_legal_docs.py
 ```
 
 ---

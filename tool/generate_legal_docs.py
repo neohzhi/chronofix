@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Regenerates docs/legal/*.md and *.html from lib/core/constants/legal_copy.dart so the
 public (hosted) policy always matches the in-app text. Run from the project
-root:  python3 tool/export_legal_docs.py  (add --check to verify only)"""
+root:  python3 tool/generate_legal_docs.py  (add --check to verify only)"""
 import html
 import sys
 import pathlib
