@@ -5,6 +5,7 @@ import 'package:chronofix/core/text/plural.dart';
 import 'package:chronofix/features/media/presentation/widgets/error_banner.dart';
 import 'package:chronofix/app/shell_tab.dart';
 import 'package:chronofix/core/platform/ensure_storage_access.dart';
+import 'package:chronofix/core/platform/media_platform.dart';
 import 'package:chronofix/core/theme/app_tokens.dart';
 import 'package:chronofix/core/widgets/confirm_dialog.dart';
 import 'package:chronofix/core/widgets/empty_state.dart';
@@ -14,6 +15,7 @@ import 'package:chronofix/features/media/presentation/widgets/apply_sheet.dart';
 import 'package:chronofix/features/media/presentation/widgets/change_date.dart';
 import 'package:chronofix/features/media/presentation/widgets/media_details.dart';
 import 'package:chronofix/features/media/presentation/widgets/media_tile.dart';
+import 'package:chronofix/features/media/presentation/widgets/ordered_copy_button.dart';
 
 class FilesScreen extends ConsumerWidget {
   const FilesScreen({super.key});
@@ -38,7 +40,27 @@ class FilesScreen extends ConsumerWidget {
         if (result.failed > 0)
           '${result.failed} failed. See the activity log in History.',
       ];
-      showMessage(context, summary.join(' '));
+      // Offer the copies when the user can check the order in other apps.
+      if (result.updated > 0 &&
+          !result.cancelled &&
+          ref.read(mediaPlatformProvider).canWriteExif) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text('${summary.join(' ')} Wrong order in another app?'),
+              showCloseIcon: true,
+              action: SnackBarAction(
+                label: 'Fix order',
+                onPressed: () {
+                  if (context.mounted) confirmAndCopyInOrder(context, ref);
+                },
+              ),
+            ),
+          );
+      } else {
+        showMessage(context, summary.join(' '));
+      }
     } catch (e) {
       if (context.mounted) showMessage(context, 'Could not save: $e');
     }
