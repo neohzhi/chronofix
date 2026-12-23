@@ -237,11 +237,19 @@ class MediaQueueController extends Notifier<MediaQueue> {
     });
   }
 
-  /// The files a date-ordered copy would include.
-  List<MediaItem> get copyable => [
-    for (final i in _shown)
-      if (i.selected && i.isSelectable) i,
-  ];
+  /// The ticked files, or every usable one shown when none are ticked, as is
+  /// the case straight after saving.
+  List<MediaItem> get copyable {
+    final usable = [
+      for (final i in _shown)
+        if (i.isSelectable) i,
+    ];
+    final ticked = [
+      for (final i in usable)
+        if (i.selected) i,
+    ];
+    return ticked.isEmpty ? usable : ticked;
+  }
 
   Future<OrderedCopyResult?> copyInOrder() {
     final root = state.root!;

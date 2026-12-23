@@ -16,10 +16,15 @@ class OrderedCopyButton extends ConsumerWidget {
     if (!loaded || !ref.watch(mediaPlatformProvider).canWriteExif) {
       return const SizedBox.shrink();
     }
-    return IconButton(
-      tooltip: 'Fix gallery order',
-      icon: const Icon(Icons.sort_rounded),
-      onPressed: () => _copy(context, ref),
+    // Named after the problem, so it reads without knowing the feature.
+    return PopupMenuButton<void>(
+      tooltip: 'More options',
+      itemBuilder: (_) => [
+        PopupMenuItem(
+          onTap: () => _copy(context, ref),
+          child: const Text('Photos still out of order?'),
+        ),
+      ],
     );
   }
 
@@ -27,19 +32,19 @@ class OrderedCopyButton extends ConsumerWidget {
     final queue = ref.read(mediaQueueProvider.notifier);
     final count = queue.copyable.length;
     if (count == 0) {
-      showMessage(context, 'Select the files to copy first.');
+      showMessage(context, 'No files to copy.');
       return;
     }
     final minutes = (count * 1.1 / 60).ceil();
     final confirmed = await showConfirmDialog(
       context,
-      title: 'Fix gallery order?',
+      title: 'Photos still out of order?',
       message: [
-        'Makes ordered copies of ${fileCount(count)}. Originals are kept.',
-        // Only long batches need a warning; each file takes about a second.
+        'Some apps ignore photo dates. New copies of ${fileCount(count)}, '
+            'added oldest first, can help. You will see each one twice.',
         if (count > 60) 'About $minutes min. Keep the app open.',
       ].join(' '),
-      confirmLabel: 'Copy',
+      confirmLabel: 'Make copies',
     );
     if (!confirmed || !context.mounted) return;
     try {
@@ -49,7 +54,7 @@ class OrderedCopyButton extends ConsumerWidget {
         context,
         [
           if (result.cancelled) 'Cancelled.',
-          '${fileCount(result.copied)} copied.',
+          '${fileCount(result.copied)} copied to "$orderedFolderName".',
           if (result.errors.isNotEmpty)
             '${result.errors.length} with problems. '
                 'See the activity log in History.',

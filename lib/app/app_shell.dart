@@ -43,7 +43,6 @@ class AppShell extends ConsumerWidget {
           appBar: AppBar(
             title: Text(tab.title),
             actions: [
-              if (tab == ShellTab.files) const OrderedCopyButton(),
               if (tab == ShellTab.files) const DateSourceMenu(),
               if (tab == ShellTab.history)
                 IconButton(
@@ -56,6 +55,7 @@ class AppShell extends ConsumerWidget {
                 icon: const Icon(Icons.settings_outlined),
                 onPressed: () => _push(context, const SettingsScreen()),
               ),
+              if (tab == ShellTab.files) const OrderedCopyButton(),
             ],
           ),
           body: SafeArea(
