@@ -31,35 +31,39 @@ Future<void> showMediaDetails(
           ],
         ),
       );
-      return SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(item.name, style: Theme.of(ctx).textTheme.titleMedium),
-            line('File date', shortDateTime.format(item.fileModified)),
-            if (item.exifDateTimeOriginal case final taken?)
-              line('Photo date', shortDateTime.format(taken)),
-            if (item.proposedDate case final proposed?) ...[
-              line('New date', shortDateTime.format(proposed)),
-              line('From', item.dateSource.label),
-            ],
-            for (final note in [?item.errorMessage, ...item.warnings])
-              Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.sm),
-                child: Text(
-                  note,
-                  style: TextStyle(color: ctx.statusColors.warning),
+      // The sheet's useSafeArea leaves the bottom gesture area to its content.
+      return SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(item.name, style: Theme.of(ctx).textTheme.titleMedium),
+              line('File date', shortDateTime.format(item.fileModified)),
+              if (item.exifDateTimeOriginal case final taken?)
+                line('Photo date', shortDateTime.format(taken)),
+              if (item.proposedDate case final proposed?) ...[
+                line('New date', shortDateTime.format(proposed)),
+                line('From', item.dateSource.label),
+              ],
+              for (final note in [?item.errorMessage, ...item.warnings])
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.sm),
+                  child: Text(
+                    note,
+                    style: TextStyle(color: ctx.statusColors.warning),
+                  ),
                 ),
-              ),
-            const SizedBox(height: AppSpacing.md),
-            if (item.isSelectable)
-              FilledButton.icon(
-                onPressed: () => Navigator.of(ctx).pop(true),
-                icon: const Icon(Icons.edit_calendar_rounded),
-                label: const Text('Set date'),
-              ),
-          ],
+              const SizedBox(height: AppSpacing.md),
+              if (item.isSelectable)
+                FilledButton.icon(
+                  onPressed: () => Navigator.of(ctx).pop(true),
+                  icon: const Icon(Icons.edit_calendar_rounded),
+                  label: const Text('Set date'),
+                ),
+            ],
+          ),
         ),
       );
     },
