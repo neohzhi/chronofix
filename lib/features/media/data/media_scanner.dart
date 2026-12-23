@@ -5,6 +5,7 @@ import 'package:path/path.dart' as p;
 
 import 'package:chronofix/core/job/cancellation_token.dart';
 import 'package:chronofix/features/media/data/google_takeout_service.dart';
+import 'package:chronofix/features/media/data/meta_export_service.dart';
 import 'package:chronofix/features/media/data/metadata_service.dart';
 import 'package:chronofix/features/media/domain/date_status.dart';
 import 'package:chronofix/features/media/domain/fix_strategy.dart';
@@ -40,6 +41,9 @@ class MediaScanner {
   }) async {
     final paths = {for (final raw in rawPaths) p.normalize(raw)}.toList();
     final items = <MediaItem>[];
+    final meta = strategy == FixStrategy.metaExport && root != null
+        ? await MetaExportIndex.load(root)
+        : null;
     for (var i = 0; i < paths.length; i++) {
       if (cancelToken?.isCancelled == true) break;
       onProgress?.call(i + 1, paths.length);
@@ -50,6 +54,7 @@ class MediaScanner {
           strategy: strategy,
           settings: settings,
           patterns: patterns,
+          metaExport: meta,
         ),
       );
     }
@@ -89,6 +94,7 @@ class MediaScanner {
     required FixStrategy strategy,
     required AppSettings settings,
     required List<FilenamePattern> patterns,
+    required MetaExportIndex? metaExport,
   }) async {
     final name = p.basename(filePath);
     final ext = p.extension(filePath);
@@ -229,11 +235,21 @@ class MediaScanner {
       }
     }
 
+    final metaDate = metaExport?.dateFor(filePath);
+    if (strategy == FixStrategy.metaExport && metaDate == null) {
+      warnings.add('No date for this file in the export.');
+    }
+
     // 4. Resolve best proposed date by strategy priority
     DateTime? proposed;
     var source = DateSource.none;
 
-    if (strategy == FixStrategy.googleTakeout) {
+    if (strategy == FixStrategy.metaExport) {
+      if (metaDate != null) {
+        proposed = metaDate;
+        source = DateSource.metaExport;
+      }
+    } else if (strategy == FixStrategy.googleTakeout) {
       if (takeoutDate != null) {
         proposed = takeoutDate;
         source = DateSource.googleTakeout;

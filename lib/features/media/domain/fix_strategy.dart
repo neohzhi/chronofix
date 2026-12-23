@@ -3,6 +3,7 @@ enum FixStrategy {
   metadataOnly('Photo info'),
   filenameOnly('File name'),
   googleTakeout('Google Takeout'),
+  metaExport('Facebook and Instagram'),
   manual('Manual edit');
 
   const FixStrategy(this.label);

@@ -80,6 +80,12 @@ class HomeScreen extends ConsumerWidget {
                   'Takes the date from the .json files.',
                 ),
                 task(
+                  FixStrategy.metaExport,
+                  Icons.groups_rounded,
+                  'Facebook and Instagram',
+                  'Takes the date from a JSON data export.',
+                ),
+                task(
                   FixStrategy.manual,
                   Icons.edit_calendar_rounded,
                   'Edit dates',
