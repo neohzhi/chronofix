@@ -17,8 +17,8 @@ class OrderedCopyButton extends ConsumerWidget {
       return const SizedBox.shrink();
     }
     return IconButton(
-      tooltip: 'Copy in date order',
-      icon: const Icon(Icons.drive_file_move_outlined),
+      tooltip: 'Fix gallery order',
+      icon: const Icon(Icons.sort_rounded),
       onPressed: () => _copy(context, ref),
     );
   }
@@ -33,10 +33,12 @@ class OrderedCopyButton extends ConsumerWidget {
     final minutes = (count * 1.1 / 60).ceil();
     final confirmed = await showConfirmDialog(
       context,
-      title: 'Copy ${fileCount(count)} in date order?',
-      message:
-          'Originals stay, so photos show twice. '
-          'Takes $minutes+ min. Keep the app open.',
+      title: 'Fix gallery order?',
+      message: [
+        'Makes ordered copies of ${fileCount(count)}. Originals are kept.',
+        // Only long batches need a warning; each file takes about a second.
+        if (count > 60) 'About $minutes min. Keep the app open.',
+      ].join(' '),
       confirmLabel: 'Copy',
     );
     if (!confirmed || !context.mounted) return;
