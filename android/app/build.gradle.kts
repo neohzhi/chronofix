@@ -1,18 +1,52 @@
 import java.util.Properties
-import java.io.FileInputStream
 
 plugins {
     id("com.android.application")
+    // Flutter Gradle Plugin must be applied after the Android and Kotlin plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Load release signing credentials from the local, untracked android/key.properties file.
 val keyPropertiesFile = rootProject.file("key.properties")
 val keyProperties = Properties()
 val hasReleaseSigning = keyPropertiesFile.exists()
 
+val isCi = providers.environmentVariable("CI")
+    .map { it.equals("true", ignoreCase = true) }
+    .orElse(false)
+    .get()
+val allowDebugReleaseSigning = providers.gradleProperty("allowDebugReleaseSigning")
+    .map { it.equals("true", ignoreCase = true) }
+    .orElse(false)
+    .get()
+
 if (hasReleaseSigning) {
-    FileInputStream(keyPropertiesFile).use { keyProperties.load(it) }
+    keyPropertiesFile.inputStream().use { keyProperties.load(it) }
+    val requiredKeys = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+    val missingKeys = requiredKeys.filter { keyProperties.getProperty(it).isNullOrBlank() }
+    if (missingKeys.isNotEmpty()) {
+        throw GradleException(
+            "android/key.properties is missing required keys: ${missingKeys.joinToString(", ")}"
+        )
+    }
+    val keystoreFile = file(keyProperties.getProperty("storeFile"))
+    if (!keystoreFile.exists()) {
+        throw GradleException("Keystore file not found: ${keystoreFile.path}")
+    }
 } else {
+    val taskNames = gradle.startParameter.taskNames.map { it.lowercase() }
+    val isBundleRelease = taskNames.any { it.contains("bundle") && it.contains("release") }
+    val isAssembleRelease = taskNames.any { it.contains("assemble") && it.contains("release") }
+
+    if (isBundleRelease || (isAssembleRelease && (isCi || !allowDebugReleaseSigning))) {
+        throw GradleException(
+            "Release signing requires android/key.properties. " +
+                "For local testing with assembleRelease, pass -PallowDebugReleaseSigning=true."
+        )
+    }
+
+    // Keep the fallback visible so an unsigned release build is not mistaken
+    // for a production-ready build.
     logger.warn(
         "WARNING: android/key.properties not found -- release builds will " +
             "fall back to DEBUG signing. This build is NOT suitable for " +
@@ -51,12 +85,15 @@ android {
 
     buildTypes {
         release {
+            // Use the configured release keystore; otherwise use debug signing
+            // for local release builds only.
             signingConfig = if (hasReleaseSigning) {
                 signingConfigs.getByName("release")
             } else {
                 signingConfigs.getByName("debug")
             }
 
+            // Shrink + obfuscate the release build.
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -77,11 +114,11 @@ kotlin {
     }
 }
 
+flutter {
+    source = "../.."
+}
+
 dependencies {
     implementation("androidx.exifinterface:exifinterface:1.4.1")
     testImplementation("junit:junit:4.13.2")
-}
-
-flutter {
-    source = "../.."
 }

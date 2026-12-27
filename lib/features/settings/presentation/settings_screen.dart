@@ -247,12 +247,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       );
                     },
                   ),
-                  ListTile(
-                    title: const Text('Version'),
-                    subtitle: const Text(
+                  const ListTile(
+                    title: Text('Version'),
+                    subtitle: Text(
                       '${LegalCopy.appName} ${LegalCopy.appVersion}',
                     ),
-                    leading: const Icon(Icons.info_outline_rounded),
+                    leading: Icon(Icons.info_outline_rounded),
                   ),
                 ],
               ),
