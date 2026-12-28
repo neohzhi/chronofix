@@ -2,7 +2,7 @@ import java.util.Properties
 
 plugins {
     id("com.android.application")
-    // Flutter Gradle Plugin must be applied after the Android and Kotlin plugins.
+    // Flutter Gradle Plugin must be applied after the Android plugin (AGP built-in Kotlin is enabled).
     id("dev.flutter.flutter-gradle-plugin")
 }
 
@@ -120,5 +120,4 @@ flutter {
 
 dependencies {
     implementation("androidx.exifinterface:exifinterface:1.4.1")
-    testImplementation("junit:junit:4.13.2")
 }
