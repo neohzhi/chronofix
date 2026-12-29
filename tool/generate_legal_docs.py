@@ -29,6 +29,8 @@ def const(name, text):
         text,
         re.S,
     )
+    if m is None:
+        raise ValueError(f'Missing static const {name}')
     return unescape(''.join(re.findall(lit, m.group(1), re.S)))
 
 
