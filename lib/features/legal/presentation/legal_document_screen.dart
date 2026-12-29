@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:chronofix/core/constants/legal_copy.dart';
@@ -21,9 +22,12 @@ class LegalDocumentScreen extends StatelessWidget {
     LegalDocumentType.termsOfService => LegalCopy.termsOfService,
   };
 
+  String get _formattedDate =>
+      DateFormat.yMMMMd('en_US').format(LegalCopy.lastUpdatedDate);
+
   String get _plainText => [
     '${LegalCopy.appName} — $_title',
-    'Last updated: ${LegalCopy.lastUpdated}',
+    'Last updated: $_formattedDate',
     for (final section in _sections) '${section.heading}\n${section.body}',
   ].join('\n\n');
 
@@ -64,7 +68,7 @@ class LegalDocumentScreen extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                 child: Text(
-                  'Last updated: ${LegalCopy.lastUpdated}',
+                  'Last updated: $_formattedDate',
                   style: theme.textTheme.labelMedium?.copyWith(
                     color: colors.onSurfaceVariant,
                   ),

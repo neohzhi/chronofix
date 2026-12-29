@@ -12,7 +12,7 @@ class LegalCopy {
   static const appVersion = '1.0.0';
   static const contactEmail = 'neohkaizhi.dev@gmail.com';
   static const publisher = 'Neoh Kai Zhi';
-  static const lastUpdated = 'December 22, 2026';
+  static final lastUpdatedDate = DateTime(2026, 12, 22);
 
   static const privacyPolicyTitle = 'Privacy Policy';
   static const termsOfServiceTitle = 'Terms of Service';

@@ -2,6 +2,7 @@
 """Regenerates docs/legal/*.md and *.html from lib/core/constants/legal_copy.dart so the
 public (hosted) policy always matches the in-app text. Run from the project
 root:  python3 tool/generate_legal_docs.py  (add --check to verify only)"""
+import datetime
 import html
 import sys
 import pathlib
@@ -34,12 +35,40 @@ def const(name, text):
     return unescape(''.join(re.findall(lit, m.group(1), re.S)))
 
 
+MONTHS = (
+    '',
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+)
+
+
+def date_const(name, text):
+    m = re.search(
+        r'static (?:final|const) ' + name + r'\s*=\s*DateTime\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\);',
+        text,
+    )
+    if m is None:
+        raise ValueError(f'Missing static final/const {name} = DateTime(YYYY, M, D)')
+    d = datetime.date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    return f'{MONTHS[d.month]} {d.day}, {d.year}'
+
+
 vars_ = {
     'appName': const('appName', src),
     'contactEmail': const('contactEmail', src),
     'publisher': const('publisher', src),
 }
-last_updated = const('lastUpdated', src)
+last_updated = date_const('lastUpdatedDate', src)
 
 
 def sub(t):
