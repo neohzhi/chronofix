@@ -1,10 +1,10 @@
 # ChronoFix — Terms of Service
 
-_Last updated: December 22, 2026_
+_Last updated: December 30, 2026_
 
 ## 1. The Short Version
 
-ChronoFix is published by Neoh Kai Zhi ("we"); you can reach us at neohkaizhi.dev@gmail.com.
+ChronoFix is published by Neoh Kai Zhi ("we", "us", or "our"); you can reach us at neohkaizhi.dev@gmail.com.
 
 As of this version, ChronoFix does not use a backend server or require an account, and the App itself does not request internet access. Everything runs locally on your device. There are no ads, analytics, or tracking tools built into the App.
 

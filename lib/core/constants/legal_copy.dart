@@ -12,7 +12,7 @@ class LegalCopy {
   static const appVersion = '1.0.0';
   static const contactEmail = 'neohkaizhi.dev@gmail.com';
   static const publisher = 'Neoh Kai Zhi';
-  static final lastUpdatedDate = DateTime(2026, 12, 22);
+  static final lastUpdatedDate = DateTime(2026, 12, 30);
 
   static const privacyPolicyTitle = 'Privacy Policy';
   static const termsOfServiceTitle = 'Terms of Service';
@@ -20,7 +20,7 @@ class LegalCopy {
   static const privacyPolicy = <LegalSection>[
     LegalSection(
       '1. The Short Version',
-      '$appName is published by $publisher ("we"); you can reach us at '
+      '$appName is published by $publisher ("we", "us", or "our"); you can reach us at '
           '$contactEmail.\n\n'
           'As of this version, $appName does not use a backend server or '
           'require an account, and the App itself does not request internet '
@@ -112,9 +112,10 @@ class LegalCopy {
   static const termsOfService = <LegalSection>[
     LegalSection(
       '1. Agreeing to the Terms',
-      'By downloading or using $appName (the "App", "we", "us", or "our"), '
+      'By downloading or using $appName (the "App"), '
           'you agree to these Terms of Service. If you do not agree, please '
-          'do not use the App. The App is published by $publisher.',
+          'do not use the App. The App is published by $publisher '
+          '("we", "us", or "our").',
     ),
     LegalSection(
       '2. What the App Does',
