@@ -25,6 +25,9 @@ class FilenamePattern {
   final bool isUnixSeconds;
   final bool isUnixMillis;
 
+  /// WhatsApp strips photo dates, so the day in its file name is trusted.
+  static const whatsAppMediaId = 'whatsapp_wa';
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'label': label,
@@ -106,12 +109,21 @@ class FilenamePattern {
       example: '20240815T143022.jpg',
       description: 'Basic ISO 8601 format with T separator.',
     ),
+    // Pixel names hold UTC, so this must come before the local camera rule.
+    FilenamePattern(
+      id: 'pixel_utc',
+      label: 'Pixel Camera (PXL_YYYYMMDD_HHMMSS, UTC)',
+      regexSource: r'PXL_(?<y>\d{4})(?<m>\d{2})(?<d>\d{2})_(?<H>\d{2})(?<M>\d{2})(?<S>\d{2})(?:\d{3})?(?!\d)',
+      example: 'PXL_20240815_063022123.jpg',
+      isUtc: true,
+      description: 'Google Pixel Camera photos and videos.',
+    ),
     FilenamePattern(
       id: 'camera_std',
-      label: 'Camera Standard (IMG/VID/PXL_YYYYMMDD_HHMMSS)',
+      label: 'Camera Standard (IMG/VID_YYYYMMDD_HHMMSS)',
       regexSource: r'(?<!\d)(?<y>\d{4})(?<m>\d{2})(?<d>\d{2})[_\-\s](?<H>\d{2})(?<M>\d{2})(?<S>\d{2})(?:\d{0,3})(?!\d)',
-      example: 'PXL_20240815_143022123.jpg',
-      description: 'Android Camera, Pixel, Samsung, OnePlus, Signal, etc.',
+      example: 'IMG_20240815_143022.jpg',
+      description: 'Android Camera, Samsung, OnePlus, Signal, etc.',
     ),
     FilenamePattern(
       id: 'compact_14',
@@ -127,6 +139,14 @@ class FilenamePattern {
       example: '202408151430.22.jpg',
       description: 'Date/time with dot before seconds.',
     ),
+    // The lookahead stops an unknown day-period suffix being read as 24-hour.
+    FilenamePattern(
+      id: 'date_at_time',
+      label: 'WhatsApp / macOS (YYYY-MM-DD at HH.MM.SS)',
+      regexSource: r'(?<!\d)(?<y>\d{4})-(?<m>\d{2})-(?<d>\d{2}) at (?<H>\d{1,2})\.(?<M>\d{2})\.(?<S>\d{2})(?:\s?(?<ap>[AaPp])\.?[Mm]\.?)?(?=$|[._\-]| \()',
+      example: 'WhatsApp Image 2024-08-15 at 2.30.22 PM.jpeg',
+      description: '24-hour, or 12-hour with AM/PM.',
+    ),
     FilenamePattern(
       id: 'date_hm',
       label: 'Date + Hour:Minute (YYYY-MM-DD HH-MM)',
@@ -135,7 +155,7 @@ class FilenamePattern {
       description: 'Date with hours and minutes (seconds default to 00).',
     ),
     FilenamePattern(
-      id: 'whatsapp_wa',
+      id: whatsAppMediaId,
       label: 'WhatsApp Media (IMG/VID-YYYYMMDD-WAxxxx)',
       regexSource:
           r'(?:IMG|VID|AUD|DOC|PTT)[-_](?<y>\d{4})(?<m>\d{2})(?<d>\d{2})-WA\d+',

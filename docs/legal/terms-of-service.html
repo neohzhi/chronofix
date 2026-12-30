@@ -25,13 +25,13 @@ As of this version, ChronoFix does not use a backend server or require an accoun
 <h2>2. Files &amp; Data the App Accesses</h2>
 <p>ChronoFix only reads and updates the photos, videos, and optional Google Takeout metadata files inside folders you explicitly choose.
 
-When you apply a fix, the App can update the file&#x27;s modified timestamp and, on Android when enabled, its embedded EXIF date tags. Your media files never leave your device and are never uploaded anywhere.
+When you apply a fix, the App can update the file&#x27;s modified timestamp and, on Android when enabled, its embedded EXIF date tags or MP4/MOV header dates. Your media files never leave your device and are never uploaded anywhere.
 
-The App saves your preferences, custom filename rules, and undo backup records (original file paths, timestamps, and modified EXIF tag values) locally on your device.</p>
+The App saves your preferences, custom filename rules, and undo backup records (original file paths, timestamps, file sizes, and modified EXIF tag and video header values) locally on your device.</p>
 <h2>3. Storage Permissions</h2>
 <p>On Android, ChronoFix requests file access (such as All Files Access on Android 11+) solely so it can inspect folders you select and update original media timestamps in place without creating duplicates.
 
-On iOS, the App uses the system document and photo pickers to access files you select. The App does not request contacts, microphone, camera, or location permissions.</p>
+On iOS, the App uses the system folder picker to access the files you select. The App does not request contacts, microphone, camera, or location permissions.</p>
 <h2>4. Everything Stays Local</h2>
 <p>Your settings, patterns, and backup database are stored inside the App&#x27;s private storage on your device. There is no cloud sync, and we never receive your photos, videos, file names, or backup history unless you choose to email or share them with us.
 
@@ -44,7 +44,7 @@ Your phone, operating system, and app store run separately from the App. Platfor
 <p>Because everything stays on your device, you have full control:
 
 • Review proposed date changes before applying them.
-• Keep &quot;Backup for Undo&quot; enabled to restore previous timestamps and EXIF tags from the History tab.
+• Keep &quot;Backup for Undo&quot; enabled to restore previous timestamps, EXIF tags and video header dates from the History tab.
 • Delete backup sessions or custom filename rules inside the App.
 • Uninstall the App to remove its local settings, patterns, and backup database. Your photos and videos stay on your device.</p>
 <h2>7. Security &amp; Limitations</h2>

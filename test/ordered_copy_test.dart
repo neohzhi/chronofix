@@ -35,4 +35,25 @@ void main() {
     expect(await a.readAsString(), 'new');
     expect(await File('${dir.path}/out/.chronofix-part').exists(), isFalse);
   });
+
+  test('files with the same date copy in name order', () async {
+    final dir = await Directory.systemTemp.createTemp('order');
+    addTearDown(() => dir.delete(recursive: true));
+    // More than 32, where List.sort stops being stable.
+    final names = [for (var i = 1; i <= 100; i++) 'img$i.jpg'];
+    for (final name in names) {
+      await File('${dir.path}/$name').writeAsString(name);
+    }
+    final copied = <String>[];
+
+    await copyInDateOrder(
+      [for (final name in names) ('${dir.path}/$name', DateTime(2024))],
+      destination: Directory('${dir.path}/out'),
+      cancelToken: CancellationToken(),
+      index: (path) async => copied.add(path.split(RegExp(r'[/\\]')).last),
+      gap: Duration.zero,
+    );
+
+    expect(copied, names);
+  });
 }

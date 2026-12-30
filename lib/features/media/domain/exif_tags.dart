@@ -21,9 +21,9 @@ Map<String, String?> exifTagsFor(
   DateTime date, {
   required Map<String, String?> existing,
   required bool onlyMissing,
-  required bool asUtc,
 }) {
-  final wall = asUtc ? date.toUtc() : date.toLocal();
+  // Galleries that ignore the offset tag still show the right clock time.
+  final wall = date.toLocal();
   final offset = wall.timeZoneOffset;
   final minutes = offset.inMinutes.abs();
   String two(int v) => v.toString().padLeft(2, '0');

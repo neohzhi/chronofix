@@ -30,7 +30,7 @@ class ApplySheet extends ConsumerWidget {
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Save date inside photos and videos'),
-                subtitle: const Text('JPG, PNG, WebP. Videos: file date only.'),
+                subtitle: const Text('JPG, PNG, WebP, MP4, MOV, M4V, 3GP'),
                 value: settings.writeExif,
                 onChanged: (v) => ref
                     .read(settingsProvider.notifier)

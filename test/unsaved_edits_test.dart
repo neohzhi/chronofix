@@ -24,6 +24,15 @@ void main() {
     expect(queue(ItemStatus.ready, selected: true).hasUnsavedEdits, isTrue);
   });
 
+  test('an ordered copy waits for hand-set dates to be saved', () {
+    bool blocks(ItemStatus status) =>
+        MediaQueue.needsSaveBeforeCopy(queue(status, selected: false).items);
+    expect(blocks(ItemStatus.ready), isTrue);
+    expect(blocks(ItemStatus.warning), isTrue);
+    // Equal to the date already on disk, so the order is right.
+    expect(blocks(ItemStatus.alreadyMatched), isFalse);
+  });
+
   test('a written manual date is not', () {
     expect(
       queue(ItemStatus.alreadyMatched, selected: false).hasUnsavedEdits,

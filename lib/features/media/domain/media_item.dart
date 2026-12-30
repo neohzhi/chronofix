@@ -141,8 +141,6 @@ class MediaItem {
       isSelectable &&
       (status != ItemStatus.alreadyMatched || (writeExif && needsExif));
 
-  Duration? get delta => proposedDate?.difference(fileModified);
-
   MediaItem copyWith({
     DateTime? fileModified,
     DateTime? exifDateTimeOriginal,

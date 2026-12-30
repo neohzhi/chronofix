@@ -35,7 +35,7 @@ void main() {
         extension: '.jpg',
         kind: MediaKind.image,
         sizeBytes: 1,
-        fileModified: photo.lastModifiedSync(),
+        fileModified: photo.statSync().modified,
         proposedDate: target,
         dateSource: source,
         status: ItemStatus.ready,
@@ -44,7 +44,6 @@ void main() {
     operationType: 'test',
     createBackup: true,
     writeExif: true,
-    exifIsUtc: false,
     cancelToken: CancellationToken(),
   );
 
@@ -69,6 +68,17 @@ void main() {
       platform.tags[photo.path]!['DateTimeOriginal'],
       '2019:05:05 10:00:00',
     );
+  });
+
+  test('a file dated before 1970 can still be changed and undone', () async {
+    photo.setLastModifiedSync(DateTime(1965, 6, 1));
+
+    final result = await apply(DateSource.manual);
+    expect(result.errors, isEmpty);
+    expect(photo.lastModifiedSync(), target);
+
+    await writer.restore(result.sessionId!, cancelToken: CancellationToken());
+    expect(photo.statSync().modified.year, 1965);
   });
 
   test('a failed write reports nothing as updated', () async {

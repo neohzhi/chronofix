@@ -10,6 +10,7 @@ import 'package:chronofix/features/patterns/application/patterns_controller.dart
 import 'package:chronofix/features/patterns/domain/filename_pattern.dart';
 import 'package:chronofix/features/patterns/presentation/add_pattern_dialog.dart';
 import 'package:chronofix/features/settings/application/settings_controller.dart';
+import 'package:chronofix/features/settings/domain/app_settings.dart';
 
 class PatternsScreen extends ConsumerStatefulWidget {
   const PatternsScreen({super.key});
@@ -63,6 +64,7 @@ class _PatternsScreenState extends ConsumerState<PatternsScreen> {
           patterns: patterns,
           fallbackHour: settings.fallbackHour,
           fallbackMinute: settings.fallbackMinute,
+          asUtc: settings.timezoneMode == TimezoneMode.utc,
         );
 
     return Scaffold(

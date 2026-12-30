@@ -7,9 +7,9 @@ class BackupEntry {
     required this.newTimestampMs,
     required this.operationType,
     required this.operationDateMs,
-    this.exifDateTime,
-    this.exifDateTimeOriginal,
-    this.exifDateTimeDigitized,
+    required this.originalSizeBytes,
+    this.savedSizeBytes,
+    this.restored = false,
     this.exifBackup,
   });
 
@@ -20,9 +20,16 @@ class BackupEntry {
   final int newTimestampMs;
   final String operationType;
   final int operationDateMs;
-  final String? exifDateTime;
-  final String? exifDateTimeOriginal;
-  final String? exifDateTimeDigitized;
+
+  /// File size before the save.
+  final int originalSizeBytes;
+
+  /// File size after it, which Undo compares. `null` if the save never
+  /// finished, and then nothing is compared.
+  final int? savedSizeBytes;
+
+  /// Already put back by Undo.
+  final bool restored;
 
   /// JSON of the tags as they were before writing; `null` if EXIF was untouched.
   final String? exifBackup;
@@ -42,9 +49,9 @@ class BackupEntry {
     'newTimestamp': newTimestampMs,
     'operationType': operationType,
     'operationDate': operationDateMs,
-    'exifDateTime': exifDateTime,
-    'exifDateTimeOriginal': exifDateTimeOriginal,
-    'exifDateTimeDigitized': exifDateTimeDigitized,
+    'originalSize': originalSizeBytes,
+    'savedSize': savedSizeBytes,
+    'restored': restored ? 1 : 0,
     'exifBackup': exifBackup,
   };
 
@@ -56,9 +63,9 @@ class BackupEntry {
     newTimestampMs: (map['newTimestamp'] as num?)?.toInt() ?? 0,
     operationType: map['operationType'] as String? ?? 'unknown',
     operationDateMs: (map['operationDate'] as num?)?.toInt() ?? 0,
-    exifDateTime: map['exifDateTime'] as String?,
-    exifDateTimeOriginal: map['exifDateTimeOriginal'] as String?,
-    exifDateTimeDigitized: map['exifDateTimeDigitized'] as String?,
+    originalSizeBytes: (map['originalSize'] as num?)?.toInt() ?? 0,
+    savedSizeBytes: (map['savedSize'] as num?)?.toInt(),
+    restored: map['restored'] == 1,
     exifBackup: map['exifBackup'] as String?,
   );
 }
@@ -69,12 +76,18 @@ class BackupSessionSummary {
     required this.operationType,
     required this.operationDateMs,
     required this.fileCount,
+    this.restoredCount = 0,
   });
 
   final String sessionId;
   final String operationType;
   final int operationDateMs;
   final int fileCount;
+  final int restoredCount;
+
+  /// Files Undo can still act on.
+  int get pendingCount => fileCount - restoredCount;
+  bool get isRestored => pendingCount <= 0;
 
   DateTime get operationDate =>
       DateTime.fromMillisecondsSinceEpoch(operationDateMs);

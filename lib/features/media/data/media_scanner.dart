@@ -194,6 +194,7 @@ class MediaScanner {
     DateTime? takeoutDate;
     DateTime? filenameDate;
     String? filenameLabel;
+    var filenameNeedsReview = false;
 
     // 1. Metadata extraction
     // Photos are always read, so an existing capture date is never overwritten.
@@ -213,17 +214,18 @@ class MediaScanner {
     }
 
     // 2. Filename parsing
-    if (strategy == FixStrategy.filenameOnly ||
-        strategy == FixStrategy.metadataThenFilename) {
+    if (strategy.readsNames) {
       final parsed = _filenameParser.parse(
         name,
         patterns: patterns,
         fallbackHour: settings.fallbackHour,
         fallbackMinute: settings.fallbackMinute,
+        asUtc: asUtc,
       );
       if (parsed != null) {
         filenameDate = parsed.date;
         filenameLabel = parsed.patternLabel;
+        filenameNeedsReview = parsed.needsReview;
         warnings.addAll(parsed.warnings);
       }
     }
@@ -235,6 +237,9 @@ class MediaScanner {
         takeoutDate = match.date;
         if (match.fieldUsed == 'creationTime') {
           warnings.add('Upload time, not capture time.');
+        }
+        if (match.isUncertain) {
+          warnings.add('Takeout match not confirmed.');
         }
       } else {
         warnings.add('No Takeout .json found.');
@@ -299,7 +304,14 @@ class MediaScanner {
       final uploadTimeOnly =
           source == DateSource.googleTakeout && warnings.isNotEmpty;
       warnings.addAll(evaluation.warnings);
-      status = uploadTimeOnly ? ItemStatus.warning : evaluation.status;
+      // A guess from the name only matters if it would change something.
+      final unsure =
+          source == DateSource.filename &&
+          filenameNeedsReview &&
+          evaluation.status == ItemStatus.ready;
+      status = uploadTimeOnly || unsure
+          ? ItemStatus.warning
+          : evaluation.status;
       // Suspicious dates require an explicit opt-in.
       defaultSelected = status == ItemStatus.ready;
     }

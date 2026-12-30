@@ -6,6 +6,7 @@ class FixBatchResult {
     required this.exifWritten,
     required this.cancelled,
     required this.errors,
+    this.skipped = const [],
   });
 
   final String? sessionId;
@@ -18,6 +19,9 @@ class FixBatchResult {
   /// Files whose embedded photo date was also changed.
   final Set<String> exifWritten;
   final List<String> errors;
+
+  /// Files Undo left alone because they changed after the save.
+  final List<String> skipped;
 
   int get updated => written.length;
   int get failed => errors.length;

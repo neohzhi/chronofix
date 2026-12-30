@@ -25,7 +25,7 @@ class HistoryScreen extends ConsumerWidget {
       context,
       title: 'Undo this change?',
       message: [
-        'Old dates return for ${fileCount(session.fileCount)}.',
+        'Old dates return for ${fileCount(session.pendingCount)}.',
         if (ref.read(mediaQueueProvider).hasUnsavedEdits)
           'Unsaved date changes will be discarded.',
       ].join(' '),
@@ -40,8 +40,12 @@ class HistoryScreen extends ConsumerWidget {
       if (result == null || !context.mounted) return;
       showMessage(
         context,
-        '${result.cancelled ? 'Cancelled. ' : ''}'
-        'Restored ${fileCount(result.updated)}, ${result.failed} failed.',
+        [
+          if (result.cancelled) 'Cancelled.',
+          'Restored ${fileCount(result.updated)}, ${result.failed} failed.',
+          if (result.skipped.isNotEmpty)
+            '${result.skipped.length} skipped: changed since saving.',
+        ].join(' '),
       );
     } catch (e) {
       if (context.mounted) showMessage(context, 'Restore failed: $e');
@@ -56,7 +60,9 @@ class HistoryScreen extends ConsumerWidget {
     final confirmed = await showConfirmDialog(
       context,
       title: 'Delete backup?',
-      message: 'You can no longer undo this change.',
+      message: session.isRestored
+          ? 'It leaves History.'
+          : 'You can no longer undo this change.',
       confirmLabel: 'Delete',
     );
     if (confirmed && context.mounted) {
@@ -98,15 +104,24 @@ class HistoryScreen extends ConsumerWidget {
                           '${fileCount(session.fileCount)}',
                         ),
                         subtitle: Text(
-                          shortDateTime.format(session.operationDate),
+                          [
+                            shortDateTime.format(session.operationDate),
+                            if (!session.isRestored &&
+                                session.restoredCount > 0)
+                              '${session.restoredCount} restored',
+                          ].join(' · '),
                         ),
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            TextButton(
-                              onPressed: () => _restore(context, ref, session),
-                              child: const Text('Undo'),
-                            ),
+                            if (session.isRestored)
+                              const Text('Restored')
+                            else
+                              TextButton(
+                                onPressed: () =>
+                                    _restore(context, ref, session),
+                                child: const Text('Undo'),
+                              ),
                             PopupMenuButton<void>(
                               tooltip: 'More options',
                               itemBuilder: (_) => [

@@ -24,7 +24,7 @@ final timestampWriterProvider = Provider<TimestampWriter>(
 
 /// One planned change to one file.
 class _Change {
-  const _Change(this.path, this.time, {this.item, this.exifRestore});
+  const _Change(this.path, this.time, {this.item, this.backup});
 
   final String path;
   final DateTime time;
@@ -32,8 +32,16 @@ class _Change {
   /// Set when applying.
   final MediaItem? item;
 
-  /// Set when restoring a file whose EXIF had been changed.
-  final Map<String, String?>? exifRestore;
+  /// Set when restoring.
+  final BackupEntry? backup;
+
+  /// The tags to put back, for a file whose EXIF had been changed.
+  Map<String, String?>? get exifRestore => switch (backup?.exifBackup) {
+    final json? => (jsonDecode(json) as Map<String, dynamic>).map(
+      (key, value) => MapEntry(key, value as String?),
+    ),
+    null => null,
+  };
 }
 
 /// The only class that changes files. Used for both apply and restore.
@@ -49,7 +57,6 @@ class TimestampWriter {
     required String operationType,
     required bool createBackup,
     required bool writeExif,
-    required bool exifIsUtc,
     required CancellationToken cancelToken,
     void Function(int done, int total)? onProgress,
     void Function(LogEntry entry)? onLog,
@@ -66,7 +73,6 @@ class TimestampWriter {
       operationType: operationType,
       operationDateMs: now,
       writeExif: useExif,
-      exifIsUtc: exifIsUtc,
       cancelToken: cancelToken,
       onProgress: onProgress,
       onLog: onLog,
@@ -83,21 +89,24 @@ class TimestampWriter {
     return _run(
       [
         for (final e in entries)
-          _Change(
-            e.filePath,
-            e.originalTimestamp,
-            exifRestore: switch (e.exifBackup) {
-              final json? => (jsonDecode(json) as Map<String, dynamic>).map(
-                (key, value) => MapEntry(key, value as String?),
-              ),
-              null => null,
-            },
-          ),
+          // A retry leaves files already put back alone.
+          if (!e.restored) _Change(e.filePath, e.originalTimestamp, backup: e),
       ],
       cancelToken: cancelToken,
       onProgress: onProgress,
       onLog: onLog,
     );
+  }
+
+  /// Marks one file undone. An older change to it expected the size this one
+  /// started from; rewriting tags may not give that size back exactly.
+  Future<void> _finishRestore(BackupEntry backup, File file) async {
+    final id = backup.id!;
+    await _backups.markRestored(id);
+    final older = await _backups.previousPending(backup.filePath, beforeId: id);
+    if (older != null && older.savedSizeBytes == backup.originalSizeBytes) {
+      await _backups.setSavedSize(older.id!, await file.length());
+    }
   }
 
   /// Backup key for a video header snapshot, stored beside photo tags.
@@ -117,13 +126,13 @@ class TimestampWriter {
     String operationType = '',
     int operationDateMs = 0,
     bool writeExif = false,
-    bool exifIsUtc = false,
     void Function(int done, int total)? onProgress,
     void Function(LogEntry entry)? onLog,
   }) async {
     final written = <String, DateTime>{};
     final exifWritten = <String>{};
     final errors = <String>[];
+    final skipped = <String>[];
     var cancelled = false;
 
     void log(LogLevel level, String message, [String? path]) => onLog?.call(
@@ -147,13 +156,27 @@ class TimestampWriter {
       final file = File(change.path);
       DateTime? original;
       int? backupId;
+      // Set once the size check of an Undo has passed.
+      int? restoringId;
       // Tags to put back if a later step fails.
       Map<String, String?>? previousTags;
       try {
         if (!await file.exists()) {
           throw const FileSystemException('File no longer exists');
         }
-        original = await file.lastModified();
+        // stat(), because lastModified() throws for dates before 1970.
+        final stat = await file.stat();
+        original = stat.modified;
+
+        // Another size means the file was edited or replaced since the save.
+        final backup = change.backup;
+        if (backup?.savedSizeBytes case final saved? when saved != stat.size) {
+          final message = 'Skipped $name: changed since it was saved.';
+          skipped.add(message);
+          log(LogLevel.warning, message, change.path);
+          continue;
+        }
+        restoringId = backup?.id;
 
         final item = change.item;
         var tags = change.exifRestore;
@@ -183,7 +206,6 @@ class TimestampWriter {
             change.time,
             existing: existing,
             onlyMissing: !item.isManualEdit,
-            asUtc: exifIsUtc,
           );
           if (planned.isNotEmpty) tags = planned;
         }
@@ -197,6 +219,7 @@ class TimestampWriter {
               newTimestampMs: change.time.millisecondsSinceEpoch,
               operationType: operationType,
               operationDateMs: operationDateMs,
+              originalSizeBytes: stat.size,
               exifBackup: tags == null
                   ? null
                   : jsonEncode({for (final k in tags.keys) k: existing[k]}),
@@ -219,6 +242,20 @@ class TimestampWriter {
           '$name → ${DateValidator.formatExif(change.time)}',
           change.path,
         );
+        // The file is done by now, so a failure here must not undo it.
+        try {
+          if (backupId != null) {
+            await _backups.setSavedSize(backupId, await file.length());
+          } else if (backup != null) {
+            await _finishRestore(backup, file);
+          }
+        } catch (e) {
+          log(
+            LogLevel.warning,
+            '$name: backup record not updated: $e',
+            change.path,
+          );
+        }
       } catch (e) {
         var message = 'Failed $name: $e';
         try {
@@ -229,6 +266,11 @@ class TimestampWriter {
           exifWritten.remove(change.path);
           // An unchanged file must not leave a rollback record behind.
           if (backupId != null) await _backups.deleteEntry(backupId);
+          // The size matched before this attempt, so a new size is our own
+          // doing. Without noting it, the retry would be refused.
+          if (restoringId != null) {
+            await _backups.setSavedSize(restoringId, await file.length());
+          }
         } catch (cleanupError) {
           // The backup record stays so the file can still be restored.
           message = '$message (rollback incomplete: $cleanupError)';
@@ -245,6 +287,7 @@ class TimestampWriter {
       exifWritten: exifWritten,
       cancelled: cancelled,
       errors: errors,
+      skipped: skipped,
     );
   }
 }

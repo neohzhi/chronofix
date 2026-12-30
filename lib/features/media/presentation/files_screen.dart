@@ -16,6 +16,7 @@ import 'package:chronofix/features/media/presentation/widgets/change_date.dart';
 import 'package:chronofix/features/media/presentation/widgets/media_details.dart';
 import 'package:chronofix/features/media/presentation/widgets/media_tile.dart';
 import 'package:chronofix/features/media/presentation/widgets/ordered_copy_button.dart';
+import 'package:chronofix/features/media/presentation/widgets/settings_changed_banner.dart';
 
 class FilesScreen extends ConsumerWidget {
   const FilesScreen({super.key});
@@ -91,7 +92,7 @@ class FilesScreen extends ConsumerWidget {
       children: [
         const Padding(
           padding: EdgeInsets.symmetric(horizontal: AppSpacing.md),
-          child: ScanErrorBanner(),
+          child: Column(children: [ScanErrorBanner(), SettingsChangedBanner()]),
         ),
         // Only offer filters that would show something.
         SingleChildScrollView(

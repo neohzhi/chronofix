@@ -26,6 +26,25 @@ Future<bool> showConfirmDialog(
   return confirmed ?? false;
 }
 
+/// Says why something cannot happen yet.
+Future<void> showNotice(
+  BuildContext context, {
+  required String title,
+  required String message,
+}) => showDialog<void>(
+  context: context,
+  builder: (ctx) => AlertDialog(
+    title: Text(title),
+    content: Text(message),
+    actions: [
+      FilledButton(
+        onPressed: () => Navigator.of(ctx).pop(),
+        child: const Text('OK'),
+      ),
+    ],
+  ),
+);
+
 void showMessage(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()

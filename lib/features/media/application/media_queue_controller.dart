@@ -21,9 +21,9 @@ import 'package:chronofix/features/media/domain/fix_strategy.dart';
 import 'package:chronofix/features/media/domain/folder_path.dart';
 import 'package:chronofix/features/media/domain/media_item.dart';
 import 'package:chronofix/features/media/domain/ordered_folder.dart';
+import 'package:chronofix/features/media/domain/scan_key.dart';
 import 'package:chronofix/features/patterns/application/patterns_controller.dart';
 import 'package:chronofix/features/settings/application/settings_controller.dart';
-import 'package:chronofix/features/settings/domain/app_settings.dart';
 
 class MediaQueue {
   const MediaQueue({
@@ -31,6 +31,7 @@ class MediaQueue {
     this.strategy = FixStrategy.metadataThenFilename,
     this.root,
     this.error,
+    this.scanKey,
   });
 
   final List<MediaItem> items;
@@ -40,11 +41,18 @@ class MediaQueue {
   final String? root;
   final String? error;
 
+  /// What the list was read with, from `scanKeyFor`.
+  final String? scanKey;
+
   /// Hand-set dates that reading the folder again would lose.
   bool get hasUnsavedEdits => items.any(
     (i) =>
         i.isManualEdit && (i.selected || i.status != ItemStatus.alreadyMatched),
   );
+
+  /// Copies are ordered by the dates on disk, which these do not have yet.
+  static bool needsSaveBeforeCopy(Iterable<MediaItem> files) =>
+      files.any((i) => i.isManualEdit && i.status != ItemStatus.alreadyMatched);
 
   /// What a filter shows. Bulk actions never reach past it.
   List<MediaItem> shownBy(ItemStatus? status) => status == null
@@ -56,11 +64,21 @@ class MediaQueue {
   int countOf(ItemStatus status) =>
       items.where((i) => i.status == status).length;
 
-  MediaQueue withItems(List<MediaItem> items) =>
-      MediaQueue(items: items, strategy: strategy, root: root, error: error);
+  MediaQueue withItems(List<MediaItem> items) => MediaQueue(
+    items: items,
+    strategy: strategy,
+    root: root,
+    error: error,
+    scanKey: scanKey,
+  );
 
-  MediaQueue withError(String? error) =>
-      MediaQueue(items: items, strategy: strategy, root: root, error: error);
+  MediaQueue withError(String? error) => MediaQueue(
+    items: items,
+    strategy: strategy,
+    root: root,
+    error: error,
+    scanKey: scanKey,
+  );
 }
 
 final mediaQueueProvider = NotifierProvider<MediaQueueController, MediaQueue>(
@@ -128,15 +146,20 @@ class MediaQueueController extends Notifier<MediaQueue> {
         state = state.withError('No photos or videos in that folder.');
         return false;
       }
+      // Read once, so a change made during the scan is noticed afterwards.
+      final settings = ref.read(settingsProvider);
+      final patterns = ref.read(patternsProvider);
       final items = await scanner.scanFiles(
         paths,
         root: root,
         strategy: strategy,
-        settings: ref.read(settingsProvider),
-        patterns: ref.read(patternsProvider),
+        settings: settings,
+        patterns: patterns,
         cancelToken: token,
         onProgress: onProgress,
       );
+      // A filter left from another folder could hide everything.
+      if (root != state.root) _showAll();
       state = MediaQueue(
         items: items,
         strategy: strategy,
@@ -144,6 +167,7 @@ class MediaQueueController extends Notifier<MediaQueue> {
         error: token.isCancelled
             ? 'Stopped early: read ${items.length} of ${paths.length} files.'
             : null,
+        scanKey: scanKeyFor(settings, patterns, strategy),
       );
       _log.write(
         LogLevel.info,
@@ -223,7 +247,6 @@ class MediaQueueController extends Notifier<MediaQueue> {
             operationType: queue.strategy.name,
             createBackup: settings.createBackupBeforeApply,
             writeExif: settings.writeExif,
-            exifIsUtc: settings.timezoneMode == TimezoneMode.utc,
             cancelToken: token,
             onProgress: onProgress,
             onLog: _log.add,
@@ -312,6 +335,20 @@ class MediaQueueController extends Notifier<MediaQueue> {
   void _map(MediaItem Function(MediaItem item) change) =>
       state = state.withItems([for (final i in state.items) change(i)]);
 }
+
+/// True once the settings or name rules no longer match the loaded list.
+final scanOutdatedProvider = Provider<bool>((ref) {
+  final (key, strategy) = ref.watch(
+    mediaQueueProvider.select((q) => (q.scanKey, q.strategy)),
+  );
+  return key != null &&
+      key !=
+          scanKeyFor(
+            ref.watch(settingsProvider),
+            ref.watch(patternsProvider),
+            strategy,
+          );
+});
 
 /// Files the Apply button would change.
 final applicableCountProvider = Provider<int>((ref) {

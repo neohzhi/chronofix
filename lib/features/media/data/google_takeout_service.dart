@@ -8,11 +8,27 @@ class TakeoutMatchResult {
     required this.date,
     required this.jsonPath,
     required this.fieldUsed,
+    this.title,
+    this.isUncertain = false,
   });
 
   final DateTime date;
   final String jsonPath;
   final String fieldUsed;
+
+  /// The original file name recorded in the sidecar.
+  final String? title;
+
+  /// A shortened sidecar name matched, but its [title] names another file.
+  final bool isUncertain;
+
+  TakeoutMatchResult asUncertain() => TakeoutMatchResult(
+    date: date,
+    jsonPath: jsonPath,
+    fieldUsed: fieldUsed,
+    title: title,
+    isUncertain: true,
+  );
 }
 
 /// Matches Google Takeout JSON sidecar metadata files against media files.
@@ -39,45 +55,104 @@ class GoogleTakeoutService {
     final ext = p.extension(fileName);
     final stem = p.basenameWithoutExtension(fileName);
 
-    final candidates = <String>[
+    // Full sidecar names belong to this file and nothing else.
+    final exact = <String>[
       '$fileName.json',
       '$fileName.supplemental-metadata.json',
       '$fileName.suppl.json',
       '$stem.json',
     ];
 
+    // Handle -edited variants: photo-edited.jpg -> photo.jpg.json
+    var baseStem = stem;
+    if (_editedSuffixRx.hasMatch(stem)) {
+      baseStem = stem.replaceFirst(_editedSuffixRx, '');
+      exact.add('$baseStem$ext.json');
+      exact.add('$baseStem$ext.supplemental-metadata.json');
+    }
+    final shortenable = [...exact];
+
     // Handle Google Takeout duplicate numbering: photo(1).jpg -> photo.jpg(1).json
+    var number = '';
     final dupMatch = _dupSuffixRx.firstMatch(stem);
     if (dupMatch != null) {
-      final numPart = dupMatch.group(0)!;
-      final baseStem = stem.substring(0, dupMatch.start);
-      candidates.add('$baseStem$ext$numPart.json');
-      candidates.add('$baseStem$ext.supplemental-metadata$numPart.json');
+      number = dupMatch.group(0)!;
+      baseStem = stem.substring(0, dupMatch.start);
+      exact.add('$baseStem$ext$number.json');
+      exact.add('$baseStem$ext.supplemental-metadata$number.json');
     }
 
-    // Handle -edited variants: photo-edited.jpg -> photo.jpg.json
-    if (_editedSuffixRx.hasMatch(stem)) {
-      final baseStem = stem.replaceFirst(_editedSuffixRx, '');
-      candidates.add('$baseStem$ext.json');
-      candidates.add('$baseStem$ext.supplemental-metadata.json');
-    }
-
-    // Add the truncated form of every long candidate, including
-    // `.supplemental-metadata` cut part-way through.
-    candidates.addAll([
-      for (final name in candidates)
-        if (name.length - '.json'.length > _maxSidecarStem)
-          '${name.substring(0, _maxSidecarStem)}.json',
-    ]);
-
-    for (final candidateName in candidates) {
-      final candidateFile = File(p.join(dir, candidateName));
-      if (!await candidateFile.exists()) continue;
-
-      final parsed = await _parseJsonFile(candidateFile);
+    for (final name in exact) {
+      final parsed = await _read(dir, name);
       if (parsed != null) return parsed;
     }
-    return null;
+
+    TakeoutMatchResult? doubtful;
+
+    // Shortened names can be shared, so the title decides. A duplicate keeps
+    // its number after the cut: `<46 characters>(1).json`.
+    final cuts = <String>{
+      for (final name
+          in number.isEmpty
+              ? shortenable
+              : [
+                  '$baseStem$ext.json',
+                  '$baseStem$ext.supplemental-metadata.json',
+                ])
+        ?_cut(name),
+    };
+    for (final cut in cuts) {
+      final parsed = await _read(dir, '$cut$number.json');
+      if (parsed == null) continue;
+      final title = parsed.title;
+      if (title == null || _isTitleOf(title, baseStem, ext)) return parsed;
+      doubtful ??= parsed.asUncertain();
+
+      // Another file with the same prefix may hold the numbered sidecar.
+      for (var n = 1; number.isEmpty && n <= 50; n++) {
+        final other = await _read(dir, '$cut($n).json');
+        if (other == null) break;
+        final otherTitle = other.title;
+        if (otherTitle != null && _isTitleOf(otherTitle, baseStem, ext)) {
+          return other;
+        }
+      }
+    }
+
+    // An original whose real name ends in "(1)" loses it in the cut.
+    if (number.isNotEmpty) {
+      for (final name in shortenable) {
+        final cut = _cut(name);
+        if (cut == null) continue;
+        final parsed = await _read(dir, '$cut.json');
+        if (parsed?.title?.toLowerCase() == fileName.toLowerCase()) {
+          return parsed;
+        }
+      }
+    }
+    return doubtful;
+  }
+
+  /// [name] as Takeout shortens it, without `.json`; `null` if short enough.
+  static String? _cut(String name) =>
+      name.length - '.json'.length > _maxSidecarStem
+      ? name.substring(0, _maxSidecarStem)
+      : null;
+
+  /// Takeout writes `&` and `?` as `_`, and also shortens long media names, so
+  /// a long name only has to begin the title.
+  static bool _isTitleOf(String title, String stem, String ext) {
+    final name = title.replaceAll(RegExp('[&?]'), '_').toLowerCase();
+    final wanted = stem.replaceAll(RegExp('[&?]'), '_').toLowerCase();
+    final found = p.basenameWithoutExtension(name);
+    return p.extension(name) == ext.toLowerCase() &&
+        (found == wanted ||
+            (wanted.length >= _maxSidecarStem && found.startsWith(wanted)));
+  }
+
+  Future<TakeoutMatchResult?> _read(String dir, String name) async {
+    final file = File(p.join(dir, name));
+    return await file.exists() ? _parseJsonFile(file) : null;
   }
 
   Future<TakeoutMatchResult?> _parseJsonFile(File jsonFile) async {
@@ -101,6 +176,10 @@ class GoogleTakeoutService {
           date: utc.toLocal(),
           jsonPath: jsonFile.path,
           fieldUsed: field,
+          title: switch (decoded['title']) {
+            final String title => title,
+            _ => null,
+          },
         );
       }
       return null;

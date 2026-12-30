@@ -11,9 +11,18 @@ import 'package:chronofix/features/media/domain/ordered_folder.dart';
 /// Explains the copies, asks first, then makes them.
 Future<void> confirmAndCopyInOrder(BuildContext context, WidgetRef ref) async {
   final queue = ref.read(mediaQueueProvider.notifier);
-  final count = queue.copyable.length;
+  final files = queue.copyable;
+  final count = files.length;
   if (count == 0) {
     showMessage(context, 'No files to copy.');
+    return;
+  }
+  if (MediaQueue.needsSaveBeforeCopy(files)) {
+    await showNotice(
+      context,
+      title: 'Save your changes first',
+      message: 'Copies are ordered by saved dates.',
+    );
     return;
   }
   final minutes = (count * 1.1 / 60).ceil();

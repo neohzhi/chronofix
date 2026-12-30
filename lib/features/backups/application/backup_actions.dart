@@ -31,6 +31,7 @@ class BackupActions {
         await _ref
             .read(mediaPlatformProvider)
             .refreshGallery(result.written.keys.toList());
+        _ref.invalidate(backupSessionsProvider);
         return result;
       },
     );

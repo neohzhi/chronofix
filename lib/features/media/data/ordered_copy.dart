@@ -16,7 +16,14 @@ Future<OrderedCopyResult> copyInDateOrder(
   void Function(int done, int total)? onProgress,
   Duration gap = const Duration(milliseconds: 1100),
 }) async {
-  final ordered = [...files]..sort((a, b) => a.$2.compareTo(b.$2));
+  // List.sort is not stable, so equal dates need their own order.
+  final ordered = [...files]
+    ..sort((a, b) {
+      final byDate = a.$2.compareTo(b.$2);
+      if (byDate != 0) return byDate;
+      final byName = _nameKey(a.$1).compareTo(_nameKey(b.$1));
+      return byName != 0 ? byName : a.$1.compareTo(b.$1);
+    });
   final errors = <String>[];
   var copied = 0;
   await destination.create(recursive: true);
@@ -51,6 +58,12 @@ Future<OrderedCopyResult> copyInDateOrder(
   }
   return (copied: copied, errors: errors, cancelled: cancelToken.isCancelled);
 }
+
+/// Pads digit runs, so `img2` sorts before `img10`.
+String _nameKey(String path) => p
+    .basename(path)
+    .toLowerCase()
+    .replaceAllMapped(RegExp(r'\d+'), (m) => m[0]!.padLeft(20, '0'));
 
 /// Never overwrites: two folders can hold files with the same name.
 Future<String> _freeName(Directory folder, String name) async {

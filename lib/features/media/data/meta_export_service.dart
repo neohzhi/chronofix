@@ -9,7 +9,8 @@ class MetaExportIndex {
 
   final Map<String, List<(String uri, DateTime date)>> _byName;
 
-  /// Reads every `.json` file under [root]. Unreadable ones are skipped.
+  /// Reads every `.json` file under [root]. Unreadable ones are skipped, and
+  /// an unreadable folder does not end the walk.
   static Future<MetaExportIndex> load(
     String root, {
     bool Function()? isCancelled,
@@ -34,24 +35,28 @@ class MetaExportIndex {
       }
     }
 
-    try {
-      await for (final entity in Directory(
-        root,
-      ).list(recursive: true, followLinks: false)) {
-        if (isCancelled?.call() ?? false) break;
-        if (entity is! File || p.extension(entity.path) != '.json') continue;
-        try {
-          // Export indexes are small; a huge file is something else.
-          if (await entity.length() > 32 << 20) continue;
-          visit(jsonDecode(await entity.readAsString()));
-        } on FormatException {
-          continue;
-        } on FileSystemException {
-          continue;
+    final pending = <Directory>[Directory(root)];
+    while (pending.isNotEmpty && !(isCancelled?.call() ?? false)) {
+      try {
+        await for (final entity in pending.removeLast().list(
+          followLinks: false,
+        )) {
+          if (isCancelled?.call() ?? false) break;
+          if (entity is Directory) pending.add(entity);
+          if (entity is! File || p.extension(entity.path) != '.json') continue;
+          try {
+            // Export indexes are small; a huge file is something else.
+            if (await entity.length() > 32 << 20) continue;
+            visit(jsonDecode(await entity.readAsString()));
+          } on FormatException {
+            continue;
+          } on FileSystemException {
+            continue;
+          }
         }
+      } on FileSystemException {
+        // Keep what was read; unmatched files are flagged per item.
       }
-    } on FileSystemException {
-      // Keep what was read; unmatched files are flagged per item.
     }
     return MetaExportIndex._(byName);
   }

@@ -12,15 +12,15 @@ As of this version, ChronoFix does not use a backend server or require an accoun
 
 ChronoFix only reads and updates the photos, videos, and optional Google Takeout metadata files inside folders you explicitly choose.
 
-When you apply a fix, the App can update the file's modified timestamp and, on Android when enabled, its embedded EXIF date tags. Your media files never leave your device and are never uploaded anywhere.
+When you apply a fix, the App can update the file's modified timestamp and, on Android when enabled, its embedded EXIF date tags or MP4/MOV header dates. Your media files never leave your device and are never uploaded anywhere.
 
-The App saves your preferences, custom filename rules, and undo backup records (original file paths, timestamps, and modified EXIF tag values) locally on your device.
+The App saves your preferences, custom filename rules, and undo backup records (original file paths, timestamps, file sizes, and modified EXIF tag and video header values) locally on your device.
 
 ## 3. Storage Permissions
 
 On Android, ChronoFix requests file access (such as All Files Access on Android 11+) solely so it can inspect folders you select and update original media timestamps in place without creating duplicates.
 
-On iOS, the App uses the system document and photo pickers to access files you select. The App does not request contacts, microphone, camera, or location permissions.
+On iOS, the App uses the system folder picker to access the files you select. The App does not request contacts, microphone, camera, or location permissions.
 
 ## 4. Everything Stays Local
 
@@ -39,7 +39,7 @@ If you email neohkaizhi.dev@gmail.com, we receive your email address and whateve
 Because everything stays on your device, you have full control:
 
 • Review proposed date changes before applying them.
-• Keep "Backup for Undo" enabled to restore previous timestamps and EXIF tags from the History tab.
+• Keep "Backup for Undo" enabled to restore previous timestamps, EXIF tags and video header dates from the History tab.
 • Delete backup sessions or custom filename rules inside the App.
 • Uninstall the App to remove its local settings, patterns, and backup database. Your photos and videos stay on your device.
 

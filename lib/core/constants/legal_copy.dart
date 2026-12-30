@@ -33,11 +33,12 @@ class LegalCopy {
           'Google Takeout metadata files inside folders you explicitly choose.\n\n'
           'When you apply a fix, the App can update the file\'s modified '
           'timestamp and, on Android when enabled, its embedded EXIF date '
-          'tags. Your media files never leave your device and are never '
+          'tags or MP4/MOV header dates. Your media files never leave your '
+          'device and are never '
           'uploaded anywhere.\n\n'
           'The App saves your preferences, custom filename rules, and undo '
-          'backup records (original file paths, timestamps, and modified '
-          'EXIF tag values) locally on your device.',
+          'backup records (original file paths, timestamps, file sizes, and '
+          'modified EXIF tag and video header values) locally on your device.',
     ),
     LegalSection(
       '3. Storage Permissions',
@@ -45,8 +46,8 @@ class LegalCopy {
           'on Android 11+) solely so it can inspect folders you select and '
           'update original media timestamps in place without creating '
           'duplicates.\n\n'
-          'On iOS, the App uses the system document and photo pickers to '
-          'access files you select. The App does not request contacts, '
+          'On iOS, the App uses the system folder picker to access the files '
+          'you select. The App does not request contacts, '
           'microphone, camera, or location permissions.',
     ),
     LegalSection(
@@ -77,8 +78,8 @@ class LegalCopy {
       '6. You Are in Control',
       'Because everything stays on your device, you have full control:\n\n'
           '• Review proposed date changes before applying them.\n'
-          '• Keep "Backup for Undo" enabled to restore previous timestamps '
-          'and EXIF tags from the History tab.\n'
+          '• Keep "Backup for Undo" enabled to restore previous timestamps, '
+          'EXIF tags and video header dates from the History tab.\n'
           '• Delete backup sessions or custom filename rules inside the App.\n'
           '• Uninstall the App to remove its local settings, patterns, and '
           'backup database. Your photos and videos stay on your device.',
@@ -120,9 +121,9 @@ class LegalCopy {
     LegalSection(
       '2. What the App Does',
       '$appName is an offline utility that helps you inspect and edit '
-          'timestamps and supported EXIF date tags on photos and videos '
-          'stored on your device, using filenames, Google Takeout sidecar '
-          'files, or manual dates you choose.',
+          'timestamps, photo EXIF date tags, and video header dates of '
+          'supported files stored on your device, using filenames, Google '
+          'Takeout sidecar files, or manual dates you choose.',
     ),
     LegalSection(
       '3. Backups & Your Responsibilities',

@@ -10,6 +10,9 @@ enum FixStrategy {
 
   final String label;
 
+  /// Whether dates can come from file names.
+  bool get readsNames => this == metadataThenFilename || this == filenameOnly;
+
   /// Label for a stored strategy name; unknown names are shown as stored.
   static String labelFor(String name) {
     for (final s in values) {

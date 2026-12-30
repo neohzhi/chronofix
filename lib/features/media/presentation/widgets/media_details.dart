@@ -7,7 +7,6 @@ import 'package:chronofix/features/media/application/media_queue_controller.dart
 import 'package:chronofix/features/media/domain/date_edit.dart';
 import 'package:chronofix/features/media/domain/media_item.dart';
 import 'package:chronofix/features/media/presentation/widgets/pickers.dart';
-import 'package:chronofix/features/settings/application/settings_controller.dart';
 
 /// Everything about one file, shown only when asked for.
 Future<void> showMediaDetails(
@@ -71,7 +70,6 @@ Future<void> showMediaDetails(
   if (edit != true || !context.mounted) return;
   final value = await pickDateTime(
     context,
-    firstYear: ref.read(settingsProvider).minValidYear,
     initial: item.proposedDate ?? item.fileModified,
   );
   if (value != null) {

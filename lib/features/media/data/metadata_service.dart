@@ -19,9 +19,6 @@ class ExtractedMetadata {
   final DateTime? exifDateTime;
   final DateTime? videoCreationDate;
   final List<String> warnings;
-
-  DateTime? get bestImageDate =>
-      exifDateTimeOriginal ?? exifDateTimeDigitized ?? exifDateTime;
 }
 
 /// Safe, bounds-checked image EXIF and ISO BMFF (MP4/MOV/M4V) metadata reader.
@@ -57,10 +54,20 @@ class MetadataService {
         await raf.close();
       }
 
-      var tags = await readExifFromBytes(bytes);
-      // Some HEIC/RAW files keep EXIF after the image data.
-      if (tags.isEmpty && length > toRead && length <= _maxFullReadBytes) {
-        tags = await readExifFromBytes(await file.readAsBytes());
+      final canReadAll = length > toRead && length <= _maxFullReadBytes;
+      var tags = <String, IfdTag>{};
+      try {
+        tags = await readExifFromBytes(bytes, details: false);
+      } catch (_) {
+        // Cutting a PNG short makes the parser run past the end.
+        if (!canReadAll) rethrow;
+      }
+      // Some PNG/HEIC/RAW files keep EXIF after the image data.
+      if (tags.isEmpty && canReadAll) {
+        tags = await readExifFromBytes(
+          await file.readAsBytes(),
+          details: false,
+        );
       }
       if (tags.isEmpty) {
         return const ExtractedMetadata();
@@ -101,8 +108,10 @@ class MetadataService {
         exifDateTime: dateTime?.toLocal(),
         warnings: warnings,
       );
-    } catch (e) {
-      return ExtractedMetadata(warnings: ['Could not read EXIF metadata: $e']);
+    } catch (_) {
+      return const ExtractedMetadata(
+        warnings: ['Could not read the photo date.'],
+      );
     }
   }
 

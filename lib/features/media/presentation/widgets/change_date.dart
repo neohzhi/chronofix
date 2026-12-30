@@ -50,7 +50,6 @@ Future<void> showChangeDate(BuildContext context, WidgetRef ref) async {
   if (method == null || !context.mounted) return;
 
   final queue = ref.read(mediaQueueProvider.notifier);
-  final firstYear = ref.read(settingsProvider).minValidYear;
   final selected = ref
       .read(visibleItemsProvider)
       .where((i) => i.selected)
@@ -68,7 +67,6 @@ Future<void> showChangeDate(BuildContext context, WidgetRef ref) async {
       for (final item in selected) {
         final value = await pickDateTime(
           context,
-          firstYear: firstYear,
           initial: item.proposedDate ?? item.fileModified,
           title: item.name,
         );
@@ -77,16 +75,16 @@ Future<void> showChangeDate(BuildContext context, WidgetRef ref) async {
         queue.stage(SetDateTime(value), onlyPath: item.path);
       }
     case _Method.dateTime:
-      final value = await pickDateTime(context, firstYear: firstYear);
+      final value = await pickDateTime(context);
       if (value != null) edit = SetDateTime(value);
     case _Method.date:
-      final day = await pickDay(context, firstYear: firstYear);
+      final day = await pickDay(context);
       if (day != null) edit = SetDate(day);
     case _Method.time:
       final time = await pickTime(context);
       if (time != null) edit = SetTime(time.hour, time.minute);
     case _Method.sequence:
-      final start = await pickDateTime(context, firstYear: firstYear);
+      final start = await pickDateTime(context);
       if (start == null || !context.mounted) return;
       final step = await askDuration('Gap between files');
       if (step != null) edit = Sequence(start, step);
@@ -96,7 +94,6 @@ Future<void> showChangeDate(BuildContext context, WidgetRef ref) async {
     case _Method.keepGaps:
       final start = await pickDateTime(
         context,
-        firstYear: firstYear,
         title: 'Date of the earliest file',
       );
       if (start != null) edit = MoveEarliestTo(start);
@@ -110,6 +107,9 @@ Future<void> showChangeDate(BuildContext context, WidgetRef ref) async {
           .read(settingsProvider.notifier)
           .save(settings.copyWith(writeExif: true));
       queue.stageFileDates();
+      if (!settings.writeExif && context.mounted) {
+        showMessage(context, '"Save date inside photos and videos" is now on.');
+      }
   }
   if (edit != null) queue.stage(edit);
 }
