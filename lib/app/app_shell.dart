@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:chronofix/core/job/job_controller.dart';
+import 'package:chronofix/core/widgets/app_navigation_bar.dart';
 import 'package:chronofix/app/shell_tab.dart';
 import 'package:chronofix/app/widgets/job_overlay.dart';
 import 'package:chronofix/features/activity/presentation/activity_log_view.dart';
@@ -65,23 +66,23 @@ class AppShell extends ConsumerWidget {
               ShellTab.history => const HistoryScreen(),
             },
           ),
-          bottomNavigationBar: NavigationBar(
+          bottomNavigationBar: AppNavigationBar(
             selectedIndex: tab.index,
             onDestinationSelected: (index) => ref
                 .read(shellTabProvider.notifier)
                 .open(ShellTab.values[index]),
             destinations: [
-              const NavigationDestination(
+              const AppNavDestination(
                 icon: Icon(Icons.home_outlined),
                 selectedIcon: Icon(Icons.home_rounded),
                 label: 'Home',
               ),
-              NavigationDestination(
+              AppNavDestination(
                 icon: badged(Icons.photo_library_outlined),
                 selectedIcon: badged(Icons.photo_library_rounded),
                 label: 'Files',
               ),
-              const NavigationDestination(
+              const AppNavDestination(
                 icon: Icon(Icons.history_outlined),
                 selectedIcon: Icon(Icons.history_rounded),
                 label: 'History',

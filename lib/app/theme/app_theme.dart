@@ -137,8 +137,29 @@ abstract final class AppTheme {
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: scheme.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
         indicatorColor: scheme.secondaryContainer,
+        indicatorShape: const StadiumBorder(),
         height: 68,
+        labelPadding: const EdgeInsets.fromLTRB(3, 4, 3, 0),
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          final isSelected = states.contains(WidgetState.selected);
+          return IconThemeData(
+            size: 24,
+            color: isSelected
+                ? scheme.onSecondaryContainer
+                : scheme.onSurfaceVariant,
+          );
+        }),
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final isSelected = states.contains(WidgetState.selected);
+          return TextStyle(
+            fontSize: 12,
+            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+            color: isSelected ? scheme.onSurface : scheme.onSurfaceVariant,
+          );
+        }),
       ),
     );
   }
