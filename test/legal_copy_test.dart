@@ -12,14 +12,8 @@ void main() {
     final privacy = sectionText(LegalCopy.privacyPolicy);
     final terms = sectionText(LegalCopy.termsOfService);
 
-    expect(
-      privacy,
-      contains('${LegalCopy.publisher} ("we", "us", or "our")'),
-    );
-    expect(
-      terms,
-      contains('${LegalCopy.publisher} ("we", "us", or "our")'),
-    );
+    expect(privacy, contains('${LegalCopy.publisher} ("we", "us", or "our")'));
+    expect(terms, contains('${LegalCopy.publisher} ("we", "us", or "our")'));
     expect(privacy, isNot(contains('(the "App", "we"')));
     expect(terms, isNot(contains('(the "App", "we"')));
   });
