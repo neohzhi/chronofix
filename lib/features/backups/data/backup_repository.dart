@@ -18,9 +18,7 @@ class BackupRepository {
   Future<Database> _database() async {
     if (_db != null) return _db!;
     final dbDir = await getDatabasesPath();
-    // Not `chronofix_backups.db`: test installs hold that one at version 2,
-    // and reusing it would keep the old columns.
-    final dbPath = p.join(dbDir, 'chronofix_undo.db');
+    final dbPath = p.join(dbDir, 'chronofix_backups.db');
     _db = await openDatabase(
       dbPath,
       version: 1,
