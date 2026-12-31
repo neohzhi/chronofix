@@ -12,7 +12,11 @@ class LegalCopy {
   static const appVersion = '1.0.0';
   static const contactEmail = 'neohkaizhi.dev@gmail.com';
   static const publisher = 'Neoh Kai Zhi';
-  static final lastUpdatedDate = DateTime(2026, 12, 30);
+  static final lastUpdatedDate = DateTime(2026, 12, 31);
+
+  /// Bump with [lastUpdatedDate] when the legal text changes materially. Users
+  /// who accepted a lower number must accept again before using the app.
+  static const legalVersion = 1;
 
   static const privacyPolicyTitle = 'Privacy Policy';
   static const termsOfServiceTitle = 'Terms of Service';
@@ -36,9 +40,11 @@ class LegalCopy {
           'tags or MP4/MOV header dates. Your media files never leave your '
           'device and are never '
           'uploaded anywhere.\n\n'
-          'The App saves your preferences, custom filename rules, and undo '
+          'The App saves your preferences, custom filename rules, undo '
           'backup records (original file paths, timestamps, file sizes, and '
-          'modified EXIF tag and video header values) locally on your device.',
+          'modified EXIF tag and video header values), and a record that you '
+          'accepted these documents (the version, date and time) locally on '
+          'your device.',
     ),
     LegalSection(
       '3. Storage Permissions',
@@ -158,8 +164,8 @@ class LegalCopy {
       '6. Updates to the App and Terms',
       'The App may be updated, changed, or discontinued at any time. These '
           'Terms may also change; the date at the top shows the latest update. '
-          'Continued use of the App after an update means you accept the '
-          'revised Terms.',
+          'When a change is material, the App asks you to accept the revised '
+          'Terms before you continue using it.',
     ),
     LegalSection(
       '7. Governing Law',

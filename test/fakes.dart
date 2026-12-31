@@ -6,22 +6,20 @@ class FakeBackups implements BackupRepository {
   final rows = <int, BackupEntry>{};
   var _nextId = 0;
 
-  void _set(int id, Map<String, Object?> values) =>
-      rows[id] = BackupEntry.fromMap({...rows[id]!.toMap(), ...values});
-
   @override
   Future<int> insertEntry(BackupEntry entry) async {
     final id = ++_nextId;
-    rows[id] = BackupEntry.fromMap({...entry.toMap(), 'id': id});
+    rows[id] = entry.copyWith(id: id);
     return id;
   }
 
   @override
   Future<void> setSavedSize(int id, int size) async =>
-      _set(id, {'savedSize': size});
+      rows[id] = rows[id]!.copyWith(savedSizeBytes: size);
 
   @override
-  Future<void> markRestored(int id) async => _set(id, {'restored': 1});
+  Future<void> markRestored(int id) async =>
+      rows[id] = rows[id]!.copyWith(restored: true);
 
   @override
   Future<BackupEntry?> previousPending(

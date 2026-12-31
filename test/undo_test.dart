@@ -155,21 +155,7 @@ void main() {
     expect(year(), 2021);
   });
 
-  test('rows and summaries keep the new fields', () {
-    const entry = BackupEntry(
-      id: 1,
-      sessionId: 's',
-      filePath: 'a',
-      originalTimestampMs: 1,
-      newTimestampMs: 2,
-      operationType: 't',
-      operationDateMs: 3,
-      originalSizeBytes: 4,
-      savedSizeBytes: 5,
-      restored: true,
-    );
-    expect(BackupEntry.fromMap(entry.toMap()).toMap(), entry.toMap());
-
+  test('summaries count the files still to undo', () {
     BackupSessionSummary summary(int restored) => BackupSessionSummary(
       sessionId: 's',
       operationType: 't',

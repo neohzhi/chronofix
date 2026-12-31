@@ -41,33 +41,20 @@ class BackupEntry {
   DateTime get operationDate =>
       DateTime.fromMillisecondsSinceEpoch(operationDateMs);
 
-  Map<String, Object?> toMap() => {
-    if (id != null) 'id': id,
-    'sessionId': sessionId,
-    'filePath': filePath,
-    'originalTimestamp': originalTimestampMs,
-    'newTimestamp': newTimestampMs,
-    'operationType': operationType,
-    'operationDate': operationDateMs,
-    'originalSize': originalSizeBytes,
-    'savedSize': savedSizeBytes,
-    'restored': restored ? 1 : 0,
-    'exifBackup': exifBackup,
-  };
-
-  factory BackupEntry.fromMap(Map<String, Object?> map) => BackupEntry(
-    id: map['id'] as int?,
-    sessionId: map['sessionId'] as String? ?? '',
-    filePath: map['filePath'] as String? ?? '',
-    originalTimestampMs: (map['originalTimestamp'] as num?)?.toInt() ?? 0,
-    newTimestampMs: (map['newTimestamp'] as num?)?.toInt() ?? 0,
-    operationType: map['operationType'] as String? ?? 'unknown',
-    operationDateMs: (map['operationDate'] as num?)?.toInt() ?? 0,
-    originalSizeBytes: (map['originalSize'] as num?)?.toInt() ?? 0,
-    savedSizeBytes: (map['savedSize'] as num?)?.toInt(),
-    restored: map['restored'] == 1,
-    exifBackup: map['exifBackup'] as String?,
-  );
+  BackupEntry copyWith({int? id, int? savedSizeBytes, bool? restored}) =>
+      BackupEntry(
+        id: id ?? this.id,
+        sessionId: sessionId,
+        filePath: filePath,
+        originalTimestampMs: originalTimestampMs,
+        newTimestampMs: newTimestampMs,
+        operationType: operationType,
+        operationDateMs: operationDateMs,
+        originalSizeBytes: originalSizeBytes,
+        savedSizeBytes: savedSizeBytes ?? this.savedSizeBytes,
+        restored: restored ?? this.restored,
+        exifBackup: exifBackup,
+      );
 }
 
 class BackupSessionSummary {

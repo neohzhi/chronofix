@@ -1,137 +1,126 @@
+import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path/path.dart' as p;
-import 'package:sqflite/sqflite.dart';
+
+import 'package:chronofix/features/backups/data/backup_database.dart';
 import 'package:chronofix/features/backups/domain/backup_models.dart';
 
+final backupDatabaseProvider = Provider<BackupDatabase>((ref) {
+  final database = BackupDatabase();
+  ref.onDispose(database.close);
+  return database;
+});
+
 final backupRepositoryProvider = Provider<BackupRepository>(
-  (ref) => BackupRepository(),
+  (ref) => BackupRepository(ref.watch(backupDatabaseProvider)),
 );
 
-/// Persistent SQLite backup & rollback store.
-/// Schema mirrors safe per-session timestamp backup (`timestamp_backup`).
+/// Persistent SQLite backup and rollback store.
 class BackupRepository {
-  BackupRepository({Database? testDb}) : _db = testDb;
+  BackupRepository(this._db);
 
-  Database? _db;
-  static const String _tableName = 'timestamp_backup';
+  final BackupDatabase _db;
 
-  Future<Database> _database() async {
-    if (_db != null) return _db!;
-    final dbDir = await getDatabasesPath();
-    final dbPath = p.join(dbDir, 'chronofix_backups.db');
-    _db = await openDatabase(
-      dbPath,
-      version: 1,
-      onCreate: (db, version) async {
-        await db.execute('''
-          CREATE TABLE IF NOT EXISTS `$_tableName` (
-            `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
-            `sessionId` TEXT NOT NULL,
-            `filePath` TEXT NOT NULL,
-            `originalTimestamp` INTEGER NOT NULL,
-            `newTimestamp` INTEGER NOT NULL,
-            `operationType` TEXT NOT NULL,
-            `operationDate` INTEGER NOT NULL,
-            `originalSize` INTEGER NOT NULL,
-            `savedSize` INTEGER,
-            `restored` INTEGER NOT NULL DEFAULT 0,
-            `exifBackup` TEXT
-          )
-        ''');
-        await db.execute(
-          'CREATE INDEX IF NOT EXISTS idx_backup_session ON `$_tableName`(`sessionId`)',
-        );
-        await db.execute(
-          'CREATE INDEX IF NOT EXISTS idx_backup_path ON `$_tableName`(`filePath`)',
-        );
-      },
-    );
-    return _db!;
-  }
+  $TimestampBackupsTable get _table => _db.timestampBackups;
 
   /// Returns the row id so a failed write can discard its own backup.
-  Future<int> insertEntry(BackupEntry entry) async {
-    final db = await _database();
-    return db.insert(_tableName, entry.toMap());
-  }
+  Future<int> insertEntry(BackupEntry entry) => _db
+      .into(_table)
+      .insert(
+        TimestampBackupsCompanion.insert(
+          id: Value.absentIfNull(entry.id),
+          sessionId: entry.sessionId,
+          filePath: entry.filePath,
+          originalTimestampMs: entry.originalTimestampMs,
+          newTimestampMs: entry.newTimestampMs,
+          operationType: entry.operationType,
+          operationDateMs: entry.operationDateMs,
+          originalSizeBytes: entry.originalSizeBytes,
+          savedSizeBytes: Value(entry.savedSizeBytes),
+          restored: Value(entry.restored),
+          exifBackup: Value(entry.exifBackup),
+        ),
+      );
 
-  Future<void> deleteEntry(int id) async {
-    final db = await _database();
-    await db.delete(_tableName, where: 'id = ?', whereArgs: [id]);
-  }
+  Future<void> deleteEntry(int id) =>
+      (_db.delete(_table)..where((t) => t.id.equals(id))).go();
 
-  Future<void> setSavedSize(int id, int size) async {
-    final db = await _database();
-    await db.update(
-      _tableName,
-      {'savedSize': size},
-      where: 'id = ?',
-      whereArgs: [id],
-    );
-  }
+  Future<void> setSavedSize(int id, int size) =>
+      _update(id, TimestampBackupsCompanion(savedSizeBytes: Value(size)));
 
-  Future<void> markRestored(int id) async {
-    final db = await _database();
-    await db.update(
-      _tableName,
-      {'restored': 1},
-      where: 'id = ?',
-      whereArgs: [id],
-    );
-  }
+  Future<void> markRestored(int id) =>
+      _update(id, const TimestampBackupsCompanion(restored: Value(true)));
+
+  Future<void> _update(int id, TimestampBackupsCompanion values) =>
+      (_db.update(_table)..where((t) => t.id.equals(id))).write(values);
 
   /// The newest change to [filePath] before row [beforeId] not yet undone.
   Future<BackupEntry?> previousPending(
     String filePath, {
     required int beforeId,
   }) async {
-    final db = await _database();
-    final rows = await db.query(
-      _tableName,
-      where: 'filePath = ? AND id < ? AND restored = 0',
-      whereArgs: [filePath, beforeId],
-      orderBy: 'id DESC',
-      limit: 1,
-    );
-    return rows.isEmpty ? null : BackupEntry.fromMap(rows.first);
+    final query = _db.select(_table)
+      ..where(
+        (t) =>
+            t.filePath.equals(filePath) &
+            t.id.isSmallerThanValue(beforeId) &
+            t.restored.equals(false),
+      )
+      ..orderBy([(t) => OrderingTerm.desc(t.id)])
+      ..limit(1);
+    final row = await query.getSingleOrNull();
+    return row == null ? null : _toEntry(row);
   }
 
   Future<List<BackupSessionSummary>> listSessions() async {
-    final db = await _database();
-    final rows = await db.rawQuery('''
-      SELECT sessionId, operationType, MAX(operationDate) AS operationDate,
-        COUNT(*) AS fileCount, SUM(restored) AS restoredCount
-      FROM `$_tableName`
-      GROUP BY sessionId
-      ORDER BY operationDate DESC
-    ''');
+    final latest = _table.operationDateMs.max();
+    final files = countAll();
+    final restored = countAll(filter: _table.restored.equals(true));
+    final query = _db.selectOnly(_table)
+      ..addColumns([
+        _table.sessionId,
+        _table.operationType,
+        latest,
+        files,
+        restored,
+      ])
+      ..groupBy([_table.sessionId])
+      ..orderBy([OrderingTerm.desc(latest)]);
 
-    return rows
-        .map(
-          (r) => BackupSessionSummary(
-            sessionId: r['sessionId'] as String? ?? '',
-            operationType: r['operationType'] as String? ?? 'unknown',
-            operationDateMs: (r['operationDate'] as num?)?.toInt() ?? 0,
-            fileCount: (r['fileCount'] as num?)?.toInt() ?? 0,
-            restoredCount: (r['restoredCount'] as num?)?.toInt() ?? 0,
-          ),
-        )
-        .toList();
+    final rows = await query.get();
+    return [
+      for (final row in rows)
+        BackupSessionSummary(
+          sessionId: row.read(_table.sessionId)!,
+          operationType: row.read(_table.operationType)!,
+          operationDateMs: row.read(latest)!,
+          fileCount: row.read(files)!,
+          restoredCount: row.read(restored)!,
+        ),
+    ];
   }
 
   Future<List<BackupEntry>> entriesForSession(String sessionId) async {
-    final db = await _database();
-    final rows = await db.query(
-      _tableName,
-      where: 'sessionId = ?',
-      whereArgs: [sessionId],
-      orderBy: 'id ASC',
-    );
-    return rows.map(BackupEntry.fromMap).toList();
+    final query = _db.select(_table)
+      ..where((t) => t.sessionId.equals(sessionId))
+      ..orderBy([(t) => OrderingTerm.asc(t.id)]);
+    final rows = await query.get();
+    return rows.map(_toEntry).toList();
   }
 
-  Future<void> deleteSession(String sessionId) async {
-    final db = await _database();
-    await db.delete(_tableName, where: 'sessionId = ?', whereArgs: [sessionId]);
-  }
+  Future<void> deleteSession(String sessionId) =>
+      (_db.delete(_table)..where((t) => t.sessionId.equals(sessionId))).go();
+
+  BackupEntry _toEntry(BackupRow row) => BackupEntry(
+    id: row.id,
+    sessionId: row.sessionId,
+    filePath: row.filePath,
+    originalTimestampMs: row.originalTimestampMs,
+    newTimestampMs: row.newTimestampMs,
+    operationType: row.operationType,
+    operationDateMs: row.operationDateMs,
+    originalSizeBytes: row.originalSizeBytes,
+    savedSizeBytes: row.savedSizeBytes,
+    restored: row.restored,
+    exifBackup: row.exifBackup,
+  );
 }

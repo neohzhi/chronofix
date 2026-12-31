@@ -1,6 +1,6 @@
 # ChronoFix — Terms of Service
 
-_Last updated: December 30, 2026_
+_Last updated: December 31, 2026_
 
 ## 1. The Short Version
 
@@ -14,7 +14,7 @@ ChronoFix only reads and updates the photos, videos, and optional Google Takeout
 
 When you apply a fix, the App can update the file's modified timestamp and, on Android when enabled, its embedded EXIF date tags or MP4/MOV header dates. Your media files never leave your device and are never uploaded anywhere.
 
-The App saves your preferences, custom filename rules, and undo backup records (original file paths, timestamps, file sizes, and modified EXIF tag and video header values) locally on your device.
+The App saves your preferences, custom filename rules, undo backup records (original file paths, timestamps, file sizes, and modified EXIF tag and video header values), and a record that you accepted these documents (the version, date and time) locally on your device.
 
 ## 3. Storage Permissions
 

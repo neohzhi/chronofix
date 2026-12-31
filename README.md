@@ -62,7 +62,7 @@ tool/
 
 - **Framework:** Flutter `>=3.50.0` (Dart SDK `>=3.14.0 <4.0.0`)
 - **State Management:** `flutter_riverpod`
-- **Persistence:** `sqflite`, `shared_preferences`, `path`
+- **Persistence:** `drift` (SQLite), `shared_preferences`, `path_provider`
 - **Media & Platform:** `exif`, `file_picker`, `permission_handler`, Android `ExifInterface` (`MethodChannel` `chronofix/media`)
 - **UI & Formatting:** `material_ui`, `cupertino_icons`, `intl`
 - **Linting & Testing:** `flutter_test`, `flutter_lints`
@@ -81,6 +81,7 @@ tool/
 ```bash
 # 1. Install dependencies
 flutter pub get
+dart run build_runner build
 
 # 2. Check formatting, static analysis, and tests
 dart format --output=none --set-exit-if-changed lib test

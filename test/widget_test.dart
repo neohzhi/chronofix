@@ -4,8 +4,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:chronofix/app/app.dart';
+import 'package:chronofix/core/constants/legal_copy.dart';
 import 'package:chronofix/core/providers.dart';
 import 'package:chronofix/features/backups/data/backup_repository.dart';
+import 'package:chronofix/features/legal/data/consent_repository.dart';
 
 import 'fakes.dart';
 
@@ -15,7 +17,9 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({
+      ConsentRepository.key: '{"version":${LegalCopy.legalVersion}}',
+    });
     final preferences = await SharedPreferences.getInstance();
 
     await tester.pumpWidget(
